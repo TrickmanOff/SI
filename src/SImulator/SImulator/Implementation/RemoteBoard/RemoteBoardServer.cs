@@ -78,6 +78,8 @@ internal sealed class RemoteBoardServer : IAsyncDisposable
                 var data = JSON.parse(e.data);
                 if (data && data.type === '__siMediaControl') { controlMedia(data.action); return; }
                 if (data && data.type === '__siUniqueReview') { showUniqueAnswers(data); return; }
+                if (data && data.type === '__siLateBuzz') { lateBuzz.show(data); return; }
+                if (data && ['question', 'questionSelected', 'questionEnd', 'table', 'stop'].includes(data.type)) lateBuzz.clear();
                 listeners.slice().forEach(function (l) { l({ data: data }); });
             };
             ws.onclose = function (e) { showMessage(e.code === __BUSY__ ? texts.alreadyOpened : texts.disconnected); };
@@ -291,6 +293,15 @@ internal sealed class RemoteBoardServer : IAsyncDisposable
         if (_client is { } client)
         {
             _ = SendAsync(client, JsonSerializer.SerializeToUtf8Bytes(new { type = "__siUniqueReview", entries }));
+        }
+    }
+
+    /// <summary>Show how far a player was behind the first buzzer.</summary>
+    public void ShowLateBuzz(int index, string name, int lateMs)
+    {
+        if (_client is { } client)
+        {
+            _ = SendAsync(client, JsonSerializer.SerializeToUtf8Bytes(new { type = "__siLateBuzz", index, name, lateMs }));
         }
     }
 

@@ -22,6 +22,11 @@ public final class Room {
     private final Map<String, String> playerIdsByToken = new LinkedHashMap<>();
     private final Map<String, String> namesById = new LinkedHashMap<>();
     private final Map<String, String> eventsById = new LinkedHashMap<>();
+    // Keep arrival times across the simulator's reset when it announces the winner.
+    private static final long BUZZ_WINDOW_NS = 1_000_000_000L;
+    private final Map<String, Long> presses = new LinkedHashMap<>();
+    private int buzzRound = -1;
+    private String winner;
     private String hostToken;
     private int round;
     private String state = "{}";
@@ -49,7 +54,7 @@ public final class Room {
                 hostToken = null;
                 return new JSONObject().put("ok", true);
             case "poll":
-                return poll(host);
+                return poll(host, id);
             case "publish":
                 return host ? publish(req) : error("Только ведущий может менять состояние игры");
             case "send":
@@ -75,6 +80,7 @@ public final class Room {
                 state = new JSONObject().put("scores", previous.optJSONObject("scores")).toString();
                 open = false;
                 eventsById.clear();
+                resetBuzz();
                 round++;
             }
             hostToken = token;
@@ -98,7 +104,7 @@ public final class Room {
         return new JSONObject().put("token", token).put("id", id).put("role", role);
     }
 
-    private JSONObject poll(boolean host) throws JSONException {
+    private JSONObject poll(boolean host, String id) throws JSONException {
         JSONArray players = new JSONArray();
         for (Map.Entry<String, String> player : namesById.entrySet()) {
             players.put(new JSONObject().put("id", player.getKey()).put("name", player.getValue()));
@@ -114,7 +120,38 @@ public final class Room {
             }
             result.put("events", events);
         }
+        Long first = presses.get(winner);
+        if (first != null) {
+            if (host) {
+                JSONArray late = new JSONArray();
+                for (Map.Entry<String, Long> press : presses.entrySet()) {
+                    long delta = press.getValue() - first;
+                    if (!winner.equals(press.getKey()) && delta >= 0 && delta < BUZZ_WINDOW_NS) {
+                        late.put(new JSONObject().put("id", press.getKey()).put("lateMs", delta / 1_000_000L));
+                    }
+                }
+                result.put("lateBuzzes", late);
+            } else if (!presses.containsKey(id) && eligible(result.getJSONObject("state"), id)) {
+                long remaining = BUZZ_WINDOW_NS - (clock.getAsLong() - first);
+                if (remaining > 0) result.put("buzzRemainingMs", (remaining + 999_999L) / 1_000_000L);
+            }
+        }
         return result;
+    }
+
+    private void resetBuzz() {
+        presses.clear();
+        winner = null;
+        buzzRound = -1;
+    }
+
+    private static boolean eligible(JSONObject current, String id) {
+        if (!current.optBoolean("simulator")) return true;
+        JSONArray ids = current.optJSONArray("eligible");
+        for (int i = 0; ids != null && i < ids.length(); i++) {
+            if (id.equals(ids.optString(i))) return true;
+        }
+        return false;
     }
 
     private JSONObject publish(JSONObject req) throws JSONException {
@@ -124,7 +161,14 @@ public final class Room {
         if (snapshot == null || snapshot.getBytes(StandardCharsets.UTF_8).length > MAX_STATE_BYTES) {
             return error("Слишком большое состояние игры");
         }
-        if (Boolean.TRUE.equals(req.opt("reset"))) {
+        boolean reset = Boolean.TRUE.equals(req.opt("reset"));
+        String buzzer = next.optString("buzzer", "");
+        if (!next.optBoolean("open") && "buzz".equals(next.optString("mode")) && presses.containsKey(buzzer)) {
+            winner = buzzer;
+        } else if (reset || !"buzz".equals(next.optString("mode")) || winner != null) {
+            resetBuzz();
+        }
+        if (reset) {
             eventsById.clear();
             round++;
         }
@@ -135,21 +179,25 @@ public final class Room {
 
     private JSONObject send(JSONObject req, String id) throws JSONException {
         Object requestedRound = req.opt("round");
+        JSONObject data = req.optJSONObject("data");
+        if (winner != null && requestedRound instanceof Number && data != null && Boolean.TRUE.equals(data.opt("value"))
+                && (((Number) requestedRound).doubleValue() == buzzRound || ((Number) requestedRound).doubleValue() == round)) {
+            // A tap in flight or on the dimmed button is informational only.
+            long now = clock.getAsLong();
+            if (!presses.containsKey(id) && now - presses.get(winner) < BUZZ_WINDOW_NS && eligible(new JSONObject(state), id)) {
+                presses.put(id, now);
+            }
+            return new JSONObject().put("ok", true).put("ignored", true);
+        }
         if (!(requestedRound instanceof Number) || ((Number) requestedRound).doubleValue() != round) {
             return error("Вопрос уже сменился");
         }
         if (!open) return error("Приём ответов закрыт");
         if (eventsById.containsKey(id)) return error("Ваш ответ уже принят");
-        JSONObject data = req.optJSONObject("data");
         if (data == null) return error("Не передан ответ");
         JSONObject current = new JSONObject(state);
         if (current.optBoolean("simulator")) {
-            JSONArray eligible = current.optJSONArray("eligible");
-            boolean allowed = false;
-            for (int i = 0; eligible != null && i < eligible.length(); i++) {
-                if (id.equals(eligible.optString(i))) allowed = true;
-            }
-            if (!allowed) return error("Сейчас вы не можете ответить");
+            if (!eligible(current, id)) return error("Сейчас вы не можете ответить");
             if ("stakes".equals(current.optString("stage"))) {
                 JSONObject limits = current.optJSONObject("limits");
                 int max = limits == null ? 0 : limits.optInt(id, 0);
@@ -164,6 +212,10 @@ public final class Room {
         String snapshot = data.toString();
         if (snapshot == null || snapshot.getBytes(StandardCharsets.UTF_8).length > MAX_EVENT_BYTES) {
             return error("Слишком большой ответ");
+        }
+        if ("buzz".equals(current.optString("mode")) && Boolean.TRUE.equals(data.opt("value"))) {
+            buzzRound = round;
+            presses.put(id, clock.getAsLong());
         }
         eventsById.put(id, snapshot);
         return new JSONObject().put("ok", true);

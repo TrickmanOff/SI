@@ -55,3 +55,48 @@ const showUniqueAnswers = (() => {
         observer.observe(document.getElementById('reactHost'), { childList: true, subtree: true });
     };
 })();
+
+// A late press is transient. Keep the original deadline when React replaces the score panel.
+const lateBuzz = (() => {
+    const notices = new Map();
+    const observer = new MutationObserver(render);
+    const tray = document.createElement('div');
+    tray.className = 'si-late-tray';
+
+    function render() {
+        const names = document.querySelectorAll('.gamePlayers .gamePlayer .playerInfo > .name');
+        for (const [index, { line, name, message, start }] of notices) {
+            const target = names[index]?.title === name ? names[index] : null;
+            if (target && target.nextElementSibling === line || !target && line.parentNode === tray) continue;
+            line.textContent = target ? message : name + ' · ' + message;
+            line.style.animationDelay = (start - performance.now()) + 'ms';
+            if (target) target.after(line);
+            else tray.append(line);
+        }
+        if (tray.childElementCount && !tray.isConnected) document.body.append(tray);
+        if (!tray.childElementCount) tray.remove();
+    }
+
+    function remove(index) {
+        const notice = notices.get(index);
+        if (!notice) return;
+        clearTimeout(notice.timer);
+        notice.line.remove();
+        notices.delete(index);
+        if (!tray.childElementCount) tray.remove();
+        if (!notices.size) observer.disconnect();
+    }
+
+    function show({ index, name, lateMs }) {
+        remove(index);
+        const line = document.createElement('div');
+        line.className = 'si-late-buzz';
+        const seconds = (lateMs / 1000).toLocaleString('ru-RU', { maximumFractionDigits: 3 });
+        const message = lateMs === 0 ? 'Нажал менее чем на 0,001 с позже' : 'Нажал на ' + seconds + ' с позже';
+        notices.set(index, { line, name, message, start: performance.now(), timer: setTimeout(() => remove(index), 5000) });
+        render();
+        observer.observe(document.getElementById('reactHost'), { childList: true, subtree: true, attributes: true, attributeFilter: ['title'] });
+    }
+
+    return { show, clear: () => notices.forEach((_, index) => remove(index)) };
+})();

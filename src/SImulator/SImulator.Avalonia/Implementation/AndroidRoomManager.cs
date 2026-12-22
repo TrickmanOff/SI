@@ -15,6 +15,7 @@ internal sealed class AndroidRoomManager : ButtonManagerBase, ICommandExecutor
     private readonly CancellationTokenSource _stop = new();
     private readonly HashSet<string> _excluded = [];
     private readonly HashSet<string> _answered = [];
+    private readonly HashSet<string> _reportedLate = [];
     private readonly HashSet<string> _buzzed = [];
     private readonly Dictionary<string, int> _limits = [];
     private readonly object _gate = new();
@@ -138,6 +139,7 @@ internal sealed class AndroidRoomManager : ButtonManagerBase, ICommandExecutor
         _mode = mode;
         _buzzer = null;
         _answered.Clear();
+        _reportedLate.Clear();
     }
 
     private async Task<JsonElement> RequestAsync(object command, CancellationToken ct = default)
@@ -180,6 +182,17 @@ internal sealed class AndroidRoomManager : ButtonManagerBase, ICommandExecutor
 
             if (_generation == activeGeneration && poll.GetProperty("round").GetInt32() == activeRound)
             {
+                if (_buzzer != null && game != null && _platform is AvaloniaPlatformManager platform
+                    && poll.TryGetProperty("lateBuzzes", out var lateBuzzes))
+                {
+                    foreach (var late in lateBuzzes.EnumerateArray())
+                    {
+                        var id = late.GetProperty("id").GetString()!;
+                        if (id != _buzzer && players.TryGetValue(id, out var player) && _reportedLate.Add(id))
+                            platform.ShowLateBuzz(game.Players.IndexOf(player), player.Name, late.GetProperty("lateMs").GetInt32());
+                    }
+                }
+
                 foreach (var item in poll.GetProperty("events").EnumerateArray())
                 {
                     var id = item.GetProperty("id").GetString()!;

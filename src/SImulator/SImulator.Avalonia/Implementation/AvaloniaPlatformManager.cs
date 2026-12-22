@@ -40,6 +40,9 @@ internal sealed class AvaloniaPlatformManager : PlatformManager, IPlatformServic
     internal void ControlMedia(string action) =>
         (_boardWindow?.Server ?? RemoteBoardHost.Instance.Server)?.ControlMedia(action);
 
+    internal void ShowLateBuzz(int index, string name, int lateMs) =>
+        (_boardWindow?.Server ?? RemoteBoardHost.Instance.Server)?.ShowLateBuzz(index, name, lateMs);
+
     /// <summary>Publish closed answers and their current verdicts.</summary>
     internal void ShowUniqueAnswers(UniqueAnswerReview? review)
     {

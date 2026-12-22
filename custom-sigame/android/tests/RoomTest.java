@@ -121,6 +121,55 @@ public final class RoomTest {
         check(!poll(browser).getJSONObject("state").has("simulator"));
         check(poll(browser).getJSONArray("events").length() == 0);
         check(send(token, 5, "Россия").has("error"));
+        testLateBuzz(browser);
         System.out.println("RoomTest passed");
+    }
+
+    private static JSONObject buzz(String token, int round) throws Exception {
+        return room.handle(request("send", token).put("round", round)
+                .put("data", new JSONObject().put("value", true)));
+    }
+
+    private static void testLateBuzz(String host) throws Exception {
+        String[] tokens = new String[5];
+        org.json.JSONArray eligible = new org.json.JSONArray();
+        for (int i = 0; i < tokens.length; i++) {
+            JSONObject player = join("player", "Buzz " + i);
+            eligible.put(player.getString("id"));
+            tokens[i] = player.getString("token");
+        }
+        JSONObject state = new JSONObject().put("mode", "buzz").put("simulator", true)
+                .put("open", true).put("eligible", eligible);
+        JSONObject publish = request("publish", host).put("reset", true).put("state", state);
+        int start = room.handle(publish).getInt("round");
+        check(buzz(tokens[0], start).getBoolean("ok"));
+        now += 30_000_000L;
+        check(buzz(tokens[1], start).getBoolean("ok"));
+        state.put("open", false).put("buzzer", eligible.getString(0));
+        int closed = room.handle(publish).getInt("round");
+        check(!poll(tokens[0]).has("buzzRemainingMs"));
+        check(poll(tokens[2]).getInt("buzzRemainingMs") == 970);
+        now += 470_000_000L;
+        check(buzz(tokens[2], start).getBoolean("ignored")); // In flight before the update.
+        check(!poll(tokens[2]).has("buzzRemainingMs"));
+        now += 499_999_999L;
+        check(buzz(tokens[2], closed).getBoolean("ignored")); // No second notification.
+        check(buzz(tokens[3], closed).getBoolean("ignored")); // Dimmed button.
+        now++;
+        check(buzz(tokens[4], closed).getBoolean("ignored")); // Exactly 1 s is too late.
+        JSONObject result = poll(host);
+        check(result.getJSONArray("events").length() == 0);
+        org.json.JSONArray late = result.getJSONArray("lateBuzzes");
+        check(late.length() == 3);
+        check(late.getJSONObject(0).getInt("lateMs") == 30);
+        check(late.getJSONObject(1).getInt("lateMs") == 500);
+        check(late.getJSONObject(2).getInt("lateMs") == 999);
+        check(!poll(tokens[1]).has("lateBuzzes"));
+        state.remove("buzzer");
+        state.put("open", true);
+        int retry = room.handle(publish).getInt("round");
+        check(!poll(host).has("lateBuzzes"));
+        check(buzz(tokens[3], closed).has("error"));
+        check(buzz(tokens[3], retry).getBoolean("ok"));
     }
 }

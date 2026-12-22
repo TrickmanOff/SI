@@ -151,3 +151,34 @@ body {
     overflow-wrap: anywhere;
     overflow: auto;
 }
+
+.si-late-buzz {
+    color: #ffe28a;
+    text-align: center;
+    font: 650 clamp(12px, 2.25vmin, 32px)/1.12 system-ui, sans-serif;
+    overflow-wrap: anywhere;
+    padding: 0.12em 0.25em;
+    animation: si-late-fade 5s forwards;
+}
+
+.si-late-tray {
+    position: fixed;
+    inset: 1.5vh 2vw auto;
+    z-index: 99990;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    pointer-events: none;
+}
+
+.si-late-tray .si-late-buzz {
+    background: #0a0e30f5;
+    border-radius: 0.6em;
+    padding: 0.65em 1em;
+}
+
+@keyframes si-late-fade {
+    0%, 60% { opacity: 1; }
+    100% { opacity: 0; }
+}
