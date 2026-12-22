@@ -158,7 +158,6 @@ body {
     font: 650 clamp(12px, 2.25vmin, 32px)/1.12 system-ui, sans-serif;
     overflow-wrap: anywhere;
     padding: 0.12em 0.25em;
-    animation: si-late-fade 5s forwards;
 }
 
 .si-late-tray {
@@ -176,9 +175,4 @@ body {
     background: #0a0e30f5;
     border-radius: 0.6em;
     padding: 0.65em 1em;
-}
-
-@keyframes si-late-fade {
-    0%, 60% { opacity: 1; }
-    100% { opacity: 0; }
 }

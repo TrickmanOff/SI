@@ -65,11 +65,10 @@ const lateBuzz = (() => {
 
     function render() {
         const names = document.querySelectorAll('.gamePlayers .gamePlayer .playerInfo > .name');
-        for (const [index, { line, name, message, start }] of notices) {
+        for (const [index, { line, name, message }] of notices) {
             const target = names[index]?.title === name ? names[index] : null;
             if (target && target.nextElementSibling === line || !target && line.parentNode === tray) continue;
             line.textContent = target ? message : name + ' · ' + message;
-            line.style.animationDelay = (start - performance.now()) + 'ms';
             if (target) target.after(line);
             else tray.append(line);
         }
@@ -80,7 +79,7 @@ const lateBuzz = (() => {
     function remove(index) {
         const notice = notices.get(index);
         if (!notice) return;
-        clearTimeout(notice.timer);
+        notice.fade.cancel();
         notice.line.remove();
         notices.delete(index);
         if (!tray.childElementCount) tray.remove();
@@ -92,10 +91,18 @@ const lateBuzz = (() => {
         const line = document.createElement('div');
         line.className = 'si-late-buzz';
         const message = lateMs === 0 ? 'Нажал менее чем на 1 мс позже' : 'Нажал на ' + lateMs + ' мс позже';
-        notices.set(index, { line, name, message, start: performance.now(), timer: setTimeout(() => remove(index), 5000) });
+        // A single animation follows the node between cards and the fallback tray.
+        // Remove it only after the final transparent frame, even during stage transitions.
+        const fade = line.animate([{ opacity: 1 }, { opacity: 0 }], {
+            delay: 3000, duration: 2000, easing: 'linear', fill: 'both'
+        });
+        fade.onfinish = () => {
+            if (notices.get(index)?.line === line) remove(index);
+        };
+        notices.set(index, { line, name, message, fade });
         render();
         observer.observe(document.getElementById('reactHost'), { childList: true, subtree: true, attributes: true, attributeFilter: ['title'] });
     }
 
-    return { show, clear: () => notices.forEach((_, index) => remove(index)) };
+    return { show };
 })();
