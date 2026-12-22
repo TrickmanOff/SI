@@ -91,8 +91,7 @@ const lateBuzz = (() => {
         remove(index);
         const line = document.createElement('div');
         line.className = 'si-late-buzz';
-        const seconds = (lateMs / 1000).toLocaleString('ru-RU', { maximumFractionDigits: 3 });
-        const message = lateMs === 0 ? 'Нажал менее чем на 0,001 с позже' : 'Нажал на ' + seconds + ' с позже';
+        const message = lateMs === 0 ? 'Нажал менее чем на 1 мс позже' : 'Нажал на ' + lateMs + ' мс позже';
         notices.set(index, { line, name, message, start: performance.now(), timer: setTimeout(() => remove(index), 5000) });
         render();
         observer.observe(document.getElementById('reactHost'), { childList: true, subtree: true, attributes: true, attributeFilter: ['title'] });
