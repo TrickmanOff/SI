@@ -40,6 +40,27 @@ internal sealed class AvaloniaPlatformManager : PlatformManager, IPlatformServic
     internal void ControlMedia(string action) =>
         (_boardWindow?.Server ?? RemoteBoardHost.Instance.Server)?.ControlMedia(action);
 
+    /// <summary>Publish only closed answers, without moderator decisions.</summary>
+    internal void ShowUniqueAnswers(UniqueAnswerReview? review)
+    {
+        var server = _boardWindow?.Server ?? RemoteBoardHost.Instance.Server;
+        if (server == null) return;
+
+        var entries = review?.Entries.Select(entry =>
+        {
+            var group = review.Groups.FirstOrDefault(g => g.Variants.Any(v => v.Players.Contains(entry.Player)));
+            var repeat = group != null && group.Count > 1;
+            return new
+            {
+                name = entry.Player.Name,
+                answer = entry.Answer,
+                color = repeat ? UniqueColors.Hex(review, group!) : null,
+                count = group?.Count ?? 0
+            };
+        }).ToArray();
+        server.ShowUniqueAnswers(AvaloniaResources.UniqueTitle, entries);
+    }
+
     public override ButtonManagerFactory ButtonManagerFactory => _buttonManagerFactory;
 
     public override void CreatePlayersView(object dataContext)

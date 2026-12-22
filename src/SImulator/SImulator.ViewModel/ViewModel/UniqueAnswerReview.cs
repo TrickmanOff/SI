@@ -11,10 +11,17 @@ public sealed class UniqueAnswerReview
     /// <summary>Collect final non-empty responses, ignoring case and extra whitespace.</summary>
     public UniqueAnswerReview(IEnumerable<PlayerInfo> players)
     {
-        _groups = players.Where(p => !p.IsPreliminaryAnswer && !string.IsNullOrWhiteSpace(p.Answer))
+        Entries = players.Select(p => new Entry(p, p.IsPreliminaryAnswer ? "" : p.Answer ?? "")).ToArray();
+        _groups = Entries.Where(e => !string.IsNullOrWhiteSpace(e.Answer))
             .GroupBy(p => Regex.Replace(p.Answer.Trim(), @"\s+", " "), StringComparer.OrdinalIgnoreCase)
-            .Select(g => new Group([new Variant(g.Key, g.ToArray())])).ToList();
+            .Select(g => new Group([new Variant(g.Key, g.Select(e => e.Player).ToArray())])).ToList();
     }
+
+    /// <summary>Original text in seating order, including skipped answers.</summary>
+    public IReadOnlyList<Entry> Entries { get; }
+
+    /// <summary>A final submission, or an empty answer for a player who passed.</summary>
+    public sealed record Entry(PlayerInfo Player, string Answer);
 
     /// <summary>One row per distinct answer.</summary>
     public IReadOnlyList<Group> Groups => _groups;

@@ -40,6 +40,7 @@ internal sealed class RemoteBoardServer : IAsyncDisposable
     private const int BoardAlreadyOpenedCloseStatus = 4001;
 
     private const string ShimTemplate = """
+        <script src="/webtable/unique.js"></script>
         <script>
         (function () {
             var texts = __TEXTS__;
@@ -76,6 +77,7 @@ internal sealed class RemoteBoardServer : IAsyncDisposable
             ws.onmessage = function (e) {
                 var data = JSON.parse(e.data);
                 if (data && data.type === '__siMediaControl') { controlMedia(data.action); return; }
+                if (data && data.type === '__siUniqueReview') { showUniqueAnswers(data); return; }
                 listeners.slice().forEach(function (l) { l({ data: data }); });
             };
             ws.onclose = function (e) { showMessage(e.code === __BUSY__ ? texts.alreadyOpened : texts.disconnected); };
@@ -280,6 +282,15 @@ internal sealed class RemoteBoardServer : IAsyncDisposable
         if (client != null)
         {
             _ = SendAsync(client, Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { type = "__siMediaControl", action })));
+        }
+    }
+
+    /// <summary>Send plain answer text directly, without media path rewriting.</summary>
+    public void ShowUniqueAnswers(string title, object? entries)
+    {
+        if (_client is { } client)
+        {
+            _ = SendAsync(client, JsonSerializer.SerializeToUtf8Bytes(new { type = "__siUniqueReview", title, entries }));
         }
     }
 

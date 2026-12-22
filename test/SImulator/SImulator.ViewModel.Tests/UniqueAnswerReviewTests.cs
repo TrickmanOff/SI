@@ -6,6 +6,22 @@ namespace SImulator.ViewModel.Tests;
 public sealed class UniqueAnswerReviewTests
 {
     [Test]
+    public void BoardPreservesSeatOrderAndSpellingWithoutRevealingDrafts()
+    {
+        var players = new[] { "РФ", "Россия", "рф", "", "Черновик" }
+            .Select(a => new PlayerInfo { Answer = a }).ToArray();
+        players[^1].IsPreliminaryAnswer = true;
+        var review = new UniqueAnswerReview(players);
+        players[0].Answer = "";
+        review.Merge(review.Groups);
+        Assert.That(review.Groups.Single().Count, Is.EqualTo(3));
+        review.Split(review.Groups.Single());
+        Assert.That(review.Groups.Select(g => g.Count), Is.EqualTo(new[] { 2, 1 }));
+        Assert.That(review.Entries.Select(e => e.Player), Is.EqualTo(players));
+        Assert.That(review.Entries.Select(e => e.Answer), Is.EqualTo(new[] { "РФ", "Россия", "рф", "", "" }));
+    }
+
+    [Test]
     public void OnlyCorrectSingleAnswerWins()
     {
         var players = new[] { "Россия", " Беларусь ", "беларусь", "Украина", "  ", "Черновик" }

@@ -158,7 +158,7 @@
   </data>
   <data name="UniqueTitle" xml:space="preserve"><value>Уникальные ответы</value></data>
   <data name="UniqueCollect" xml:space="preserve"><value>Идёт приём ответов. Нажмите →, чтобы закончить приём.</value></data>
-  <data name="UniqueHint" xml:space="preserve"><value>Отметьте одинаковые по смыслу ответы и объедините их. Проверьте одиночные ответы.</value></data>
+  <data name="UniqueHint" xml:space="preserve"><value>Перетащите ответ на другой с тем же смыслом или отметьте их и нажмите «Объединить». Проверьте одиночные ответы.</value></data>
   <data name="UniqueMerge" xml:space="preserve"><value>Объединить</value></data>
   <data name="UniqueSplit" xml:space="preserve"><value>Разделить</value></data>
   <data name="UniqueRepeat" xml:space="preserve"><value>Повтор · 0</value></data>
