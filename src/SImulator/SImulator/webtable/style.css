@@ -112,3 +112,42 @@ body {
             font-size: 40px !important;
         }
 }
+/* Leave the question on screen and make room between each name and score. */
+.si-review .playersAndTable > .playersPanel {
+    flex: 0 0 clamp(112px, 21vh, 245px) !important;
+}
+
+.si-review .gamePlayers .playerInfo > .name,
+.si-review .gamePlayers .playerInfo > .sum {
+    flex: 0 0 30% !important;
+    font-size: min(1em, 4vh);
+}
+
+.si-answer-strip {
+    display: flex;
+    text-align: center;
+    font: bold 3.5vmin system-ui, sans-serif;
+    color: white;
+    background: #0a0e30;
+}
+
+.si-answer-strip > div {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    padding: 0.4em;
+}
+
+.si-review .si-answer {
+    flex: 1;
+    display: flex;
+    align-items: safe center;
+    justify-content: center;
+    min-height: 0;
+    padding: 0 0.25em;
+    text-align: center;
+    font: 700 clamp(15px, 3.3vmin, 44px)/1.12 system-ui, sans-serif;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: auto;
+}

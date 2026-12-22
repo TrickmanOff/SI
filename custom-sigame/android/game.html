@@ -67,8 +67,8 @@ button.compact { min-height:42px; font-size:14px; padding:8px 12px }
 button.buzz { width:100%; min-height:clamp(118px,24vh,260px); font-size:32px; border-radius:24px; box-shadow:inset 0 -7px #d17f47 }
 .entry { border-top:1px solid #97abff33; padding-top:14px }
 .entry:first-child { border-top:0; padding-top:0 }
-[data-group] { border:1px solid #97abff33; border-left:5px solid var(--repeat,#97abff33); border-radius:12px; padding:12px }
-[data-group] .tag { color:var(--repeat) }
+[data-group] { border:1px solid #97abff33; border-left:5px solid var(--verdict,#97abff33); border-radius:12px; padding:12px }
+[data-group] .tag, [data-group] .grip b { color:var(--verdict) }
 .grip { display:flex; align-items:center; gap:8px; min-height:44px; cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none }
 .grip::before { content:"⠿"; font-size:23px; color:#c2cffc }
 .dragging { opacity:.55; cursor:grabbing }
@@ -212,7 +212,8 @@ function review() {
     ${groups.map((g,i) => {
         const duplicate = g.items.length > 1;
         const item = g.items[0];
-        const color = duplicate ? `style="--repeat:hsl(${(i * 137.5 + 40) % 360},95%,78%)"` : '';
+        const verdict = duplicate ? '#FFE047' : g.correct === true ? '#48ED88' : g.correct === false ? '#FF6262' : null;
+        const color = verdict ? `style="--verdict:${verdict}"` : '';
         return `<div class="entry stack" ${unique ? `data-group="${i}" ${color}` : ''}><div class="row">
             ${unique ? `<input aria-label="Выбрать группу ${i+1}" class="pick" type="checkbox" value="${i}">` : ''}
             <div class="grow ${unique ? 'grip' : ''}"><div>${g.items.map(a => `

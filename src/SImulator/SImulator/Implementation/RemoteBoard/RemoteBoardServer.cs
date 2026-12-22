@@ -286,11 +286,11 @@ internal sealed class RemoteBoardServer : IAsyncDisposable
     }
 
     /// <summary>Send plain answer text directly, without media path rewriting.</summary>
-    public void ShowUniqueAnswers(string title, object? entries)
+    public void ShowUniqueAnswers(object? entries)
     {
         if (_client is { } client)
         {
-            _ = SendAsync(client, JsonSerializer.SerializeToUtf8Bytes(new { type = "__siUniqueReview", title, entries }));
+            _ = SendAsync(client, JsonSerializer.SerializeToUtf8Bytes(new { type = "__siUniqueReview", entries }));
         }
     }
 

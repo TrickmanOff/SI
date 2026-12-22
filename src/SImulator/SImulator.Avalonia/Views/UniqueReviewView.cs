@@ -67,6 +67,13 @@ internal sealed class UniqueReviewView : ContentControl
         foreach (var group in review.Groups)
         {
             var row = new DockPanel();
+            var marker = new Border
+            {
+                BorderBrush = UniqueColors.For(group),
+                BorderThickness = new Thickness(5, 0, 0, 0),
+                Padding = new Thickness(6, 4),
+                Child = row
+            };
             var select = new CheckBox { VerticalAlignment = VerticalAlignment.Center };
             select.IsCheckedChanged += (_, _) =>
             {
@@ -102,7 +109,9 @@ internal sealed class UniqueReviewView : ContentControl
                     {
                         if (choice.IsChecked != true) return;
                         group.IsCorrect = correct;
+                        marker.BorderBrush = UniqueColors.For(group);
                         UpdateSummary();
+                        if (Application.Current is App current) current.PlatformManager.ShowUniqueAnswers(review);
                     };
                     actions.Children.Add(choice);
                 }
@@ -123,13 +132,7 @@ internal sealed class UniqueReviewView : ContentControl
                 BorderBrush = Brushes.Transparent,
                 BorderThickness = new Thickness(2),
                 CornerRadius = new CornerRadius(5),
-                Child = new Border
-                {
-                    BorderBrush = UniqueColors.For(review, group),
-                    BorderThickness = new Thickness(5, 0, 0, 0),
-                    Padding = new Thickness(6, 4),
-                    Child = row
-                }
+                Child = marker
             };
             cards.Add(card, group);
             rows.Children.Add(card);
