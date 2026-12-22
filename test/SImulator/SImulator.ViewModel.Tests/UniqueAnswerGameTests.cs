@@ -8,13 +8,14 @@ namespace SImulator.ViewModel.Tests;
 [TestFixture]
 public sealed class UniqueAnswerGameTests
 {
-    [Test]
-    public async Task UniqueRound_ShouldAwardOnlyCorrectNonRepeatedAnswers()
+    [TestCase(4)]
+    [TestCase(5)]
+    public async Task UniqueRound_ShouldCloseAfterAllParticipantsAnswerAndAwardOnlyCorrectSingles(int seats)
     {
         var platform = new TestPlatformManager();
         PlatformManager.Instance = platform;
         using var package = new UniquePackage();
-        var main = new MainViewModel(new AppSettings { UseSIGameEngine = false, PlayerCount = 4 }, platform)
+        var main = new MainViewModel(new AppSettings { UseSIGameEngine = false, PlayerCount = seats }, platform)
         {
             PackageSource = package
         };
@@ -22,10 +23,10 @@ public sealed class UniqueAnswerGameTests
         await main.Start.ExecuteAsync(null);
         await using var game = main.Game!;
         Assert.That(game, Is.Not.Null);
-        Assert.That(game.Players, Has.Count.EqualTo(4));
-        for (var i = 0; i < game.Players.Count; i++)
+        Assert.That(game.Players, Has.Count.EqualTo(seats));
+        for (var i = 0; i < 4; i++)
         {
-            game.Players[i].Name = $"Player {i}";
+            Assert.That(game.TryConnectPlayer($"Player {i}", $"id-{i}"), Is.True);
         }
 
         await AdvanceUntilAsync(game, () => game.PresentationController.SelectionCallback != null);
@@ -40,8 +41,16 @@ public sealed class UniqueAnswerGameTests
         game.OnPlayerAnswered("Player 0", "Повторная отправка", false);
         game.OnPlayerAnswered("Player 1", "Беларусь", false);
         game.OnPlayerAnswered("Player 2", "Беларусь", false);
+        game.OnPlayerAnswered("Player 3", "Черновик", true);
+        game.OnPlayerAnswered("Player 3", "  ", false);
+        Assert.That(game.IsCollectingUniqueAnswers, Is.True);
+        Assert.That(game.UniqueReview, Is.Null);
+
+        var board = (TestWebPresentationController)game.PresentationController;
+        var stops = board.Commands.Count(c => c == "StopThinkingTimer");
         game.OnPlayerAnswered("Player 3", "Украина", false);
-        game.Next.Execute(null);
+        Assert.That(game.IsCollectingUniqueAnswers, Is.False);
+        Assert.That(board.Commands.Count(c => c == "StopThinkingTimer"), Is.EqualTo(stops + 1));
 
         var review = game.UniqueReview!;
         Assert.That(review, Is.Not.Null);
@@ -54,8 +63,8 @@ public sealed class UniqueAnswerGameTests
         game.Next.Execute(null);
 
         Assert.That(game.UniqueReview, Is.Null);
-        Assert.That(game.Players.Select(p => p.Sum), Is.EqualTo(new[] { 100, 0, 0, 0 }));
-        Assert.That(game.Players.Select(p => p.Right), Is.EqualTo(new[] { 1, 0, 0, 0 }));
+        Assert.That(game.Players.Select(p => p.Sum), Is.EqualTo(Enumerable.Range(0, seats).Select(i => i == 0 ? 100 : 0)));
+        Assert.That(game.Players.Select(p => p.Right), Is.EqualTo(Enumerable.Range(0, seats).Select(i => i == 0 ? 1 : 0)));
         Assert.That(game.Players.Select(p => p.Wrong), Is.All.Zero);
     }
 

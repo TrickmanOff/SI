@@ -2203,6 +2203,13 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
         player.Answer = answer;
         player.IsPreliminaryAnswer = isPreliminary;
+
+        // Empty seats cannot submit. Only a final submission from a participant can end collection.
+        if (IsCollectingUniqueAnswers && player.IsConnected
+            && Players.All(p => !p.IsConnected || (!p.IsPreliminaryAnswer && !string.IsNullOrWhiteSpace(p.Answer))))
+        {
+            CloseUniqueAnswers();
+        }
     }
 
     public void OnPlayerPassed(string playerName)
