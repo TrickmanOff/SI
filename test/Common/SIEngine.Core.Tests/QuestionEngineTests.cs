@@ -150,6 +150,8 @@ public sealed class QuestionEngineTests
         var question = CreateQuestion("Question", "Answer");
         question.TypeName = roundOverride ? QuestionTypes.StakeAll : QuestionTypes.Unique;
         var options = CreateDefaultOptions();
+        options.ShowSimpleRightAnswers = true;
+        question.Right.Add("Another answer");
         if (roundOverride)
         {
             options.ForcedTypeName = QuestionTypes.Unique;
@@ -161,6 +163,9 @@ public sealed class QuestionEngineTests
         PlayToEnd(engine);
 
         Assert.That(engine.QuestionTypeName, Is.EqualTo(QuestionTypes.Unique));
+        Assert.That(handler.StartRightAnswers, Is.EqualTo(new[] { "Answer", "Another answer" }));
+        Assert.That(handler.Events, Does.Not.Contain("SimpleRightAnswerStart"));
+        Assert.That(handler.Events.Count(e => e.StartsWith("QuestionContent:")), Is.EqualTo(1));
         Assert.That(handler.Events.Where(e => e.StartsWith("SetAnswerer:")), Is.EqualTo(new[] { "SetAnswerer:all::" }));
         Assert.That(handler.Events, Does.Contain("AskAnswer:direct:0"));
     }

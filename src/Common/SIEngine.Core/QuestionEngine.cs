@@ -401,7 +401,9 @@ public sealed class QuestionEngine : IQuestionEngine
                                         continue;
                                     }
 
-                                    if (!_options.ShowSimpleRightAnswers)
+                                    // Unique questions are judged as a set. The first accepted spelling
+                                    // would misleadingly appear to be the only correct answer.
+                                    if (!_options.ShowSimpleRightAnswers || QuestionTypeName == QuestionTypes.Unique)
                                     {
                                         _stepIndex++;
                                         continue;
