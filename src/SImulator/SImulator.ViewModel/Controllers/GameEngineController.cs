@@ -144,7 +144,18 @@ internal sealed class GameEngineController : IQuestionEnginePlayHandler, ISIEngi
             ? null
             : $"{GameViewModel.CurrentTheme}\n{GameViewModel.Price}";
 
-        if (GameViewModel.Settings.Model.OralText)
+        GameViewModel.Sequence = null;
+        if (!_isAnswer && !_isAnswerSimple && !GameViewModel.QuestionForAll
+            && isLast && contentIndex == 0 && content.Count == 1
+            && content.First() is { Type: ContentTypes.Text, Placement: ContentPlacements.Screen, IsRef: false } textItem
+            && MessageSequence.Parse(textItem.Value) is { } sequence)
+        {
+            // Let the host read the prompt before the timed messages start.
+            GameViewModel.Sequence = sequence;
+            GameViewModel.ContentItems = [new ContentItem { Value = sequence.Prompt.Length == 0 ? "…" : sequence.Prompt }];
+            content = GameViewModel.ContentItems;
+        }
+        else if (GameViewModel.Settings.Model.OralText)
         {
             // Make all text content items to be replicas
             content = content.Select(item =>

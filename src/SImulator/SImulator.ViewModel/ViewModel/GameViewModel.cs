@@ -1063,19 +1063,38 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
         PresentationController.UpdatePlayerInfo(Players.IndexOf(player), player, e.PropertyName);
     }
 
+    internal MessageSequence? Sequence { get; set; }
+
+    private void ShowSequenceChange(int elapsed)
+    {
+        if (Sequence?.GetChange(elapsed) is not { } frame) return;
+
+        ContentItems = frame;
+        ActiveContent = frame;
+        PresentationController.OnQuestionContent(frame, _ => null, null);
+    }
+
     private void QuestionTimer_Elapsed(object? state) =>
         UI.Execute(
             () =>
             {
+                // A queued tick may arrive after a buzz or when the host pauses.
+                if (!_managed && ActiveQuestionCommand != StopQuestionTimer)
+                {
+                    return;
+                }
+
                 QuestionTime++;
 
                 if (QuestionTime < QuestionTimeMax)
                 {
+                    ShowSequenceChange(QuestionTime);
                     return;
                 }
 
                 if (!_managed)
                 {
+                    ShowSequenceChange(QuestionTime);
                     PresentationController.NoAnswer();
                     StopQuestionTimer_Executed(1);
                     ActiveQuestionCommand = null;
@@ -1226,6 +1245,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
         if (arg != null)
         {
             QuestionTime = 0;
+            ShowSequenceChange(0);
         }
 
         PresentationController.RunTimer();
@@ -1736,13 +1756,14 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
     public void StartQuestionTimer()
     {
-        if (Settings.Model.ThinkingTime <= 0)
+        var duration = Sequence?.Duration ?? Settings.Model.ThinkingTime;
+        if (duration <= 0)
         {
             return;
         }
 
         // Runs timer in game with false starts
-        QuestionTimeMax = Settings.Model.ThinkingTime;
+        QuestionTimeMax = duration;
         PresentationController.SetTimerMaxTime(QuestionTimeMax * 10);
         RunQuestionTimer_Executed(0);
     }
@@ -1783,6 +1804,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
     public void OnRightAnswer()
     {
+        Sequence = null;
         ActiveAnswerer = null;
         StopThinkingTimer_Executed(0);
 
@@ -1814,6 +1836,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
     private void ClearState()
     {
+        Sequence = null;
         StopQuestionTimer_Executed(0);
         CancelUniqueAnswers();
         UniqueReview = null;
@@ -2473,6 +2496,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
     internal void OnQuestionStart()
     {
+        Sequence = null;
         ActiveAnswerer = null;
         State = QuestionState.Normal;
         _previousState = QuestionState.Normal;
