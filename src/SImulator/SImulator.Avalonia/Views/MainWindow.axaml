@@ -97,6 +97,14 @@
                     </Button>
                     <DockPanel Margin="8,0">
                         <TextBlock DockPanel.Dock="Top" Text="{Binding ShowmanReplic}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,4" IsVisible="{Binding ShowmanReplic, Converter={x:Static v:Converters.NotEmpty}}" />
+                        <Border DockPanel.Dock="Top" Background="#FFDF58" CornerRadius="6" Padding="12,6" Margin="0,0,0,6"
+                                IsVisible="{Binding ActiveAnswerer, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <TextBlock Text="{x:Static p:AvaloniaResources.Answering}" Foreground="#392B00" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding ActiveAnswerer.Name}" Foreground="#211900" Margin="10,0,0,0"
+                                           FontSize="19" FontWeight="Bold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ActiveAnswerer.Name}" />
+                            </Grid>
+                        </Border>
                         <TextBlock DockPanel.Dock="Top" Text="{x:Static p:AvaloniaResources.UniqueCollect}" IsVisible="{Binding IsCollectingUniqueAnswers}" TextWrapping="Wrap" />
                         <Grid>
                             <v:StageView IsVisible="{Binding UniqueReview, Converter={x:Static ObjectConverters.IsNull}}" />

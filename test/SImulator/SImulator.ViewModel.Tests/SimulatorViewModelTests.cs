@@ -104,6 +104,42 @@ public sealed class SimulatorViewModelTests
     }
 
     [Test]
+    public async Task ActiveAnswerer_ShouldFollowAcceptedPressesUntilJudged()
+    {
+        _appSettings.PlayerCount = 2;
+        _appSettings.BlockingTime = 0;
+        var main = new MainViewModel(_appSettings, _platformManager) { PackageSource = new TestPackageSource() };
+        await main.Start.ExecuteAsync(null);
+        await using var game = main.Game!;
+        for (var i = 0; i < 20 && game.PresentationController.SelectionCallback == null; i++)
+        {
+            game.Next.Execute(null);
+            await Task.Delay(200);
+        }
+
+        game.LocalInfo.SelectQuestion.Execute(game.LocalInfo.RoundInfo[0].Questions[0]);
+        for (var i = 0; i < 20 && !game.CanBuzz; i++)
+        {
+            game.Next.Execute(null);
+            await Task.Delay(200);
+        }
+
+        var first = game.Players[0];
+        var second = game.Players[1];
+        Assert.That(game.ActiveAnswerer, Is.Null);
+        Assert.That(game.OnPlayerPressed(first), Is.True);
+        Assert.That(game.ActiveAnswerer, Is.SameAs(first));
+        Assert.That(game.OnPlayerPressed(second), Is.False);
+        Assert.That(game.ActiveAnswerer, Is.SameAs(first));
+        game.SubtractStake.Execute(first);
+        Assert.That(game.ActiveAnswerer, Is.Null);
+        Assert.That(game.OnPlayerPressed(second), Is.True);
+        Assert.That(game.ActiveAnswerer, Is.SameAs(second));
+        game.AddStake.Execute(second);
+        Assert.That(game.ActiveAnswerer, Is.Null);
+    }
+
+    [Test]
     public async Task RoundClock_ShouldStartPausedAndResumeWithoutResetting()
     {
         var main = new MainViewModel(_appSettings, _platformManager) { PackageSource = new TestPackageSource() };

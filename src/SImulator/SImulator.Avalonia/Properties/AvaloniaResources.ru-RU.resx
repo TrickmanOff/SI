@@ -156,6 +156,7 @@
   <data name="MediaRestart" xml:space="preserve">
     <value>Запустить видео/аудио заново</value>
   </data>
+  <data name="Answering" xml:space="preserve"><value>Отвечает</value></data>
   <data name="UniqueTitle" xml:space="preserve"><value>Уникальные ответы</value></data>
   <data name="UniqueCollect" xml:space="preserve"><value>Проверка откроется, когда ответят все. Нажмите →, чтобы завершить приём раньше.</value></data>
   <data name="UniqueHint" xml:space="preserve"><value>Перетащите ответ на другой с тем же смыслом или отметьте их и нажмите «Объединить». Проверьте одиночные ответы.</value></data>

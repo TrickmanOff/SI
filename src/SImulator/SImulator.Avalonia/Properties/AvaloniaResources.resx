@@ -156,6 +156,7 @@
   <data name="MediaRestart" xml:space="preserve">
     <value>Play video/audio again from the start</value>
   </data>
+  <data name="Answering" xml:space="preserve"><value>Answering</value></data>
   <data name="UniqueTitle" xml:space="preserve"><value>Unique answers</value></data>
   <data name="UniqueCollect" xml:space="preserve"><value>Review opens when everyone has answered. Press → to close early.</value></data>
   <data name="UniqueHint" xml:space="preserve"><value>Drag one answer onto another with the same meaning, or select them and click Merge. Review each single answer.</value></data>

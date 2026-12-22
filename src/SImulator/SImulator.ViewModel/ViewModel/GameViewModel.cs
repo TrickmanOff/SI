@@ -74,6 +74,20 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
     private PlayerInfo? _chooser = null;
     private PlayerInfo? _selectedPlayer = null;
 
+    private PlayerInfo? _activeAnswerer;
+
+    /// <summary>Player currently answering aloud, independent of who chooses the next question.</summary>
+    public PlayerInfo? ActiveAnswerer
+    {
+        get => _activeAnswerer;
+        private set
+        {
+            if (_activeAnswerer == value) return;
+            _activeAnswerer = value;
+            OnPropertyChanged();
+        }
+    }
+
     private int _chooserIndex = -1;
 
     /// <summary>
@@ -762,6 +776,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
             player.Sum += increment;
             player.Right++;
+            if (player == ActiveAnswerer) ActiveAnswerer = null;
 
             _gameLogger.Write("{0} +{1}", player.Name, increment);
 
@@ -814,6 +829,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
             player.Sum -= substract;
             player.Wrong++;
+            if (player == ActiveAnswerer) ActiveAnswerer = null;
 
             if (!_isQuestion)
             {
@@ -1735,6 +1751,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
     {
         if (QuestionForAll)
         {
+            ActiveAnswerer = null;
             if (!IsCommonPrice)
             {
                 PresentationController.OnFinalThink();
@@ -1753,6 +1770,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
         }
         else
         {
+            ActiveAnswerer = _selectedPlayer;
             var time = Settings.Model.SpecialQuestionThinkingTime;
 
             if (time > 0)
@@ -1765,6 +1783,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
     public void OnRightAnswer()
     {
+        ActiveAnswerer = null;
         StopThinkingTimer_Executed(0);
 
         if (ActiveQuestionCommand == StopQuestionTimer)
@@ -2288,6 +2307,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
         _previousState = State;
         State = QuestionState.Pressed;
+        ActiveAnswerer = player;
 
         _timerStopped = ActiveQuestionCommand == StopQuestionTimer;
 
@@ -2327,6 +2347,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
     private void UnselectPlayer()
     {
+        ActiveAnswerer = null;
         if (_selectedPlayer != null)
         {
             _selectedPlayer.IsSelected = false;
@@ -2412,6 +2433,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
             _buttonManager?.DisconnectPlayerById(player.Id, player.Name);
         }
 
+        if (player == ActiveAnswerer) ActiveAnswerer = null;
         player.PropertyChanged -= PlayerInfo_PropertyChanged;
         var playerIndex = Players.IndexOf(player);
         Players.Remove(player);
@@ -2451,6 +2473,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
     internal void OnQuestionStart()
     {
+        ActiveAnswerer = null;
         State = QuestionState.Normal;
         _previousState = QuestionState.Normal;
 

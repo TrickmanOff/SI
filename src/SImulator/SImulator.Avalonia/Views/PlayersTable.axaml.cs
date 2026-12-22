@@ -18,5 +18,8 @@ public partial class PlayersTable : UserControl
         _ => "",
     });
 
+    public static readonly IMultiValueConverter IsAnswerer = new FuncMultiValueConverter<object?, bool>(
+        (IReadOnlyList<object?> values) => values.Count == 2 && values[0] is PlayerInfo player && ReferenceEquals(player, values[1]));
+
     public PlayersTable() => InitializeComponent();
 }
