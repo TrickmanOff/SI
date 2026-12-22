@@ -67,13 +67,25 @@ async function play(host, players) {
     await host.locator('[name=prompt]').fill('Назовите страну СНГ');
     await host.locator('#startButton').click();
     const answers = ['Россия','Беларусь','бЕЛАРУСЬ','Украина'];
-    step = 'four text responses';
-    await Promise.all(players.map(async (p,i)=>{
+    step = 'first response visible to host during collection';
+    async function submit(p,i) {
         await p.locator('#send [name=value]').fill(answers[i]);
         await p.locator('#send button').click();
         await p.locator('#stage .ok').waitFor();
-    }));
+    }
+    await submit(players[0],0);
+    const live = host.locator('#liveAnswers .entry');
+    await live.filter({hasText:names[0]}).filter({hasText:answers[0]}).waitFor();
+    check(await live.count()===1);
+    step = 'live answers update for host only';
+    await Promise.all(players.slice(1).map((p,i)=>submit(p,i+1)));
     await host.locator('#progress').filter({hasText:'4 из 4'}).waitFor();
+    check(await live.count()===4);
+    for (const [i,p] of players.entries()) {
+        check(await live.filter({hasText:names[i]}).locator('b').textContent()===answers[i]);
+        check(await p.locator('#liveAnswers').count()===0);
+        check(!(await p.locator('#stage').innerText()).includes(answers[0]));
+    }
     await checkLayout(all);
     step = 'review and automatic grouping';
     await host.locator('[data-action=close]').click();

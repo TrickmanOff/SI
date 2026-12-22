@@ -242,6 +242,7 @@ function render() {
         else if (state.open) {
             html += `<p id="progress"></p>`;
             if (state.mode !== 'buzz') html += `<button class="primary" data-action="close">${state.stage==='stakes'?'Открыть вопрос':'Завершить приём'}</button>`;
+            if (state.mode === 'unique') html += '<div class="stack" id="liveAnswers" aria-live="polite" hidden></div>';
         } else html += review();
         if (host()) html += '<button class="compact" data-action="cancel">Отменить вопрос</button>';
     }
@@ -253,6 +254,12 @@ function update() {
     if ($('startButton')) $('startButton').disabled = !players.length;
     if ($('progress')) $('progress').textContent = state.mode === 'buzz' ? 'Ждём первого нажатия…' :
         'Принято · ' + events.length + ' из ' + (state.eligible || players).length;
+    const live = $('liveAnswers');
+    if (live && host()) {
+        const rows = events.map(e => `<div class="entry"><p>${name(e.id)}</p><b>${escapeText(e.data?.value)}</b></div>`).join('');
+        if (live.innerHTML !== rows) live.innerHTML = rows;
+        live.hidden = !events.length;
+    }
 }
 
 async function poll() {
