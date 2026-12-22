@@ -1,10 +1,10 @@
 'use strict';
-// Run against a fresh, isolated game only. This takes over the host slot.
+// Run against a fresh, isolated game only. This uses the host slot.
 delete process.env.DEBUG;
 delete process.env.PWDEBUG;
 const { chromium } = require('playwright-core');
-const { ROOM_URL, HOST_PIN } = process.env;
-for (const key of ['ROOM_URL','HOST_PIN']) delete process.env[key];
+const { ROOM_URL } = process.env;
+delete process.env.ROOM_URL;
 let step = 'configuration';
 let pageError = false;
 const names = ['Анна', 'Борис', 'Вера', 'Глеб'];
@@ -28,7 +28,7 @@ async function checkLayout(pages) {
     }
 }
 async function run() {
-    check(ROOM_URL && HOST_PIN);
+    check(ROOM_URL);
     step = 'Chrome launch';
     const browser = await chromium.launch({channel:'chrome'});
     try {
@@ -49,8 +49,7 @@ run().then(() => console.log('PASS: host and four players')).catch(() => {
 });
 async function login(page, name) {
     if (name) await page.locator('[name=name]').fill(name);
-    if (name) check(await page.locator('[name=pin]').count()===0);
-    else await page.locator('[name=pin]').fill(HOST_PIN);
+    check(await page.locator('[name=pin]').count()===0);
     await page.locator('#login button').click();
     await page.locator('#stage').waitFor();
 }

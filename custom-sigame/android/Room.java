@@ -16,7 +16,9 @@ public final class Room {
     private static final int MAX_STATE_BYTES = 48 * 1024;
     private static final int MAX_EVENT_BYTES = 512;
 
-    private final String hostPin;
+    private static final long HOST_TIMEOUT_NS = 15_000_000_000L;
+    private final java.util.function.LongSupplier clock;
+    private long lastHostActivity;
     private final Map<String, String> playerIdsByToken = new LinkedHashMap<>();
     private final Map<String, String> namesById = new LinkedHashMap<>();
     private final Map<String, String> eventsById = new LinkedHashMap<>();
@@ -25,12 +27,9 @@ public final class Room {
     private String state = "{}";
     private boolean open;
 
-    public Room(String hostPin) {
-        if (hostPin == null || hostPin.isEmpty()) {
-            throw new IllegalArgumentException("Нужен код ведущего");
-        }
-        this.hostPin = hostPin;
-    }
+    public Room() { this(System::nanoTime); }
+
+    Room(java.util.function.LongSupplier clock) { this.clock = clock; }
 
     public synchronized JSONObject handle(JSONObject req) throws JSONException {
         String op = req.optString("op");
@@ -43,7 +42,12 @@ public final class Room {
             return error("Войдите в комнату заново").put("expired", true);
         }
 
+        if (host) lastHostActivity = clock.getAsLong();
         switch (op) {
+            case "leave":
+                if (!host) return error("Только ведущий может освободить место");
+                hostToken = null;
+                return new JSONObject().put("ok", true);
             case "poll":
                 return poll(host);
             case "publish":
@@ -60,10 +64,11 @@ public final class Room {
         String token = UUID.randomUUID().toString();
         String id;
         if ("host".equals(role)) {
-            if (!hostPin.equals(req.opt("pin"))) return error("Неверный код ведущего");
-            if (hostToken != null && !Boolean.TRUE.equals(req.opt("takeOver"))) {
-                return error("Ведущий уже подключён").put("hostBusy", true);
+            long now = clock.getAsLong();
+            if (hostToken != null && now - lastHostActivity < HOST_TIMEOUT_NS) {
+                return error("Ведущий уже подключён. После отключения подождите до 15 секунд.").put("hostBusy", true);
             }
+            lastHostActivity = now;
             JSONObject previous = new JSONObject(state);
             if (previous.optBoolean("simulator")) {
                 // A replacement host has no access to the simulator's pending question.

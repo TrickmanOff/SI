@@ -169,9 +169,7 @@
   <data name="UniqueWinners" xml:space="preserve"><value>Получат баллы</value></data>
   <data name="UseAndroidRoom" xml:space="preserve"><value>Android-комната</value></data>
   <data name="LocalWebPort" xml:space="preserve"><value>Локальный порт</value></data>
-  <data name="AndroidRoomHint" xml:space="preserve"><value>Запустите комнату на Android. Подключите все устройства к одной сети Wi-Fi и введите данные с экрана телефона.</value></data>
+  <data name="AndroidRoomHint" xml:space="preserve"><value>Запустите комнату на Android. Подключите все устройства к одной сети Wi-Fi и введите адрес с экрана телефона.</value></data>
   <data name="AndroidRoomAddress" xml:space="preserve"><value>Адрес комнаты</value></data>
-  <data name="AndroidRoomPin" xml:space="preserve"><value>PIN ведущего</value></data>
-  <data name="AndroidRoomPinFormat" xml:space="preserve"><value>8 цифр</value></data>
-  <data name="AndroidRoomPrivacy" xml:space="preserve"><value>PIN ведущего не сохраняется на диск. Участникам сообщите только PIN игрока.</value></data>
+  <data name="AndroidRoomPrivacy" xml:space="preserve"><value>Используйте только доверенную сеть. Управлять игрой сможет тот, кто первым подключится как ведущий.</value></data>
 </root>

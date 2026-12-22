@@ -169,9 +169,7 @@
   <data name="UniqueWinners" xml:space="preserve"><value>Winners</value></data>
   <data name="UseAndroidRoom" xml:space="preserve"><value>Use an Android room</value></data>
   <data name="LocalWebPort" xml:space="preserve"><value>Local port</value></data>
-  <data name="AndroidRoomHint" xml:space="preserve"><value>Start a room on Android. Connect all devices to the same Wi-Fi network and enter the details shown on the phone.</value></data>
+  <data name="AndroidRoomHint" xml:space="preserve"><value>Start a room on Android. Connect all devices to the same Wi-Fi network and enter the address shown on the phone.</value></data>
   <data name="AndroidRoomAddress" xml:space="preserve"><value>Room address</value></data>
-  <data name="AndroidRoomPin" xml:space="preserve"><value>Host PIN</value></data>
-  <data name="AndroidRoomPinFormat" xml:space="preserve"><value>8 digits</value></data>
-  <data name="AndroidRoomPrivacy" xml:space="preserve"><value>The host PIN is not saved to disk. Share only the player PIN with participants.</value></data>
+  <data name="AndroidRoomPrivacy" xml:space="preserve"><value>Use only a trusted network. The first person to join as host controls the game.</value></data>
 </root>

@@ -38,7 +38,7 @@ internal sealed class AndroidRoomManager : ButtonManagerBase, ICommandExecutor
 
     /// <summary>Join as moderator and clear any stale prompt before accepting input.</summary>
     public static async Task<AndroidRoomManager> CreateAsync(
-        string address, string hostPin, IButtonManagerListener listener, IPlatformService platformService)
+        string address, IButtonManagerListener listener, IPlatformService platformService)
     {
         address = address.Trim();
         if (!address.Contains("://")) address = "http://" + address;
@@ -52,7 +52,7 @@ internal sealed class AndroidRoomManager : ButtonManagerBase, ICommandExecutor
         var manager = new AndroidRoomManager(new Uri(uri, "/api"), listener, platformService);
         try
         {
-            var joined = await manager.RequestAsync(new { op = "join", role = "host", pin = hostPin, takeOver = true });
+            var joined = await manager.RequestAsync(new { op = "join", role = "host" });
             manager._token = joined.GetProperty("token").GetString()!;
             await manager.CloseAsync();
             manager._loop = Task.Run(manager.RunAsync);
@@ -60,6 +60,7 @@ internal sealed class AndroidRoomManager : ButtonManagerBase, ICommandExecutor
         }
         catch
         {
+            if (manager._token.Length > 0) await manager.LeaveAsync().ConfigureAwait(false);
             manager._client.Dispose();
             manager._stop.Dispose();
             throw;
@@ -260,6 +261,12 @@ internal sealed class AndroidRoomManager : ButtonManagerBase, ICommandExecutor
 
     private void Notify(string text) => UI.Execute(() => _platform.ShowMessage(text), _ => { });
 
+    private async Task LeaveAsync()
+    {
+        try { await RequestAsync(new { op = "leave", token = _token }).ConfigureAwait(false); }
+        catch (Exception ex) { Notify("Не удалось освободить место ведущего в комнате Android: " + ex.Message); }
+    }
+
     public override async ValueTask DisposeAsync()
     {
         _stop.Cancel();
@@ -267,6 +274,7 @@ internal sealed class AndroidRoomManager : ButtonManagerBase, ICommandExecutor
         catch (OperationCanceledException) { }
         try { await CloseAsync().ConfigureAwait(false); }
         catch (Exception ex) { Notify("Не удалось закрыть вопрос в комнате Android: " + ex.Message); }
+        await LeaveAsync().ConfigureAwait(false);
         _client.Dispose();
         _stop.Dispose();
     }

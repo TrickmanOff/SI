@@ -49,7 +49,7 @@ internal sealed class AvaloniaButtonManagerFactory : ButtonManagerFactory
         {
             PlayerKeysModes.Keyboard => new KeyboardButtonManager(buttonManagerListener),
             PlayerKeysModes.WebNew when settings.UseAndroidRoom => await AndroidRoomManager.CreateAsync(
-                settings.AndroidRoomAddress, settings.AndroidRoomPin, buttonManagerListener, platformService),
+                settings.AndroidRoomAddress, buttonManagerListener, platformService),
             PlayerKeysModes.WebNew => await WebManagerNew.CreateAsync(settings.WebPort, buttonManagerListener, platformService),
             _ => await base.CreateAsync(settings, buttonManagerListener, platformService),
         };

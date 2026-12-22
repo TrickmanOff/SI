@@ -709,24 +709,6 @@ public sealed class AppSettings : INotifyPropertyChanged
         }
     }
 
-    private string _androidRoomPin = "";
-
-    /// <summary>Host PIN for this application session only.</summary>
-    [XmlIgnore]
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string AndroidRoomPin
-    {
-        get => _androidRoomPin;
-        set
-        {
-            if (_androidRoomPin != value)
-            {
-                _androidRoomPin = value;
-                OnPropertyChanged();
-            }
-        }
-    }
-
     private bool _showLostButtonPlayers = false;
 
     /// <summary>

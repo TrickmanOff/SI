@@ -11,7 +11,6 @@ import android.widget.*;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
-import java.security.SecureRandom;
 import java.util.Collections;
 
 public final class MainActivity extends Activity {
@@ -19,7 +18,6 @@ public final class MainActivity extends Activity {
     private TextView status, players, host, version;
     private Button start, load, reset;
     private LinearLayout box;
-    private final SecureRandom random = new SecureRandom();
 
     private TextView label(String value, int size, int color) {
         TextView text = new TextView(this);
@@ -116,14 +114,13 @@ public final class MainActivity extends Activity {
             }
             if (ip == null) throw new IOException("Подключитесь к домашнему Wi-Fi");
             String page = read(getFileStreamPath("custom.html").isFile() ? openFileInput("custom.html") : getAssets().open("game.html"));
-            String hostPin = String.valueOf(10000000 + random.nextInt(90000000));
-            server = new RoomServer(ip, page, new Room(hostPin));
+            server = new RoomServer(ip, page, new Room());
             server.start(5000, false);
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             String url = "http://" + ip + ":8787/";
             status.setText("Комната открыта  •  Wi-Fi");
             players.setText("Игрокам\n" + url + "\nВход по имени");
-            host.setText("Только ведущему\n" + url + "?host\nКод ведущего  " + hostPin);
+            host.setText("Ведущему в браузере\n" + url + "?host\nУправляет первый подключившийся ведущий.");
             update();
         } catch (Exception e) {
             stopRoom();

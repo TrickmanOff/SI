@@ -7,11 +7,12 @@ import java.util.concurrent.Future;
 
 /** Run with a JVM implementation of Android org.json on the class path. */
 public final class RoomTest {
-    private static final Room room = new Room("1111");
+    private static long now;
+    private static final Room room = new Room(() -> now);
 
-    private static JSONObject join(String role, String pin, String name) throws Exception {
+    private static JSONObject join(String role, String name) throws Exception {
         return room.handle(new JSONObject().put("op", "join").put("role", role)
-                .put("pin", pin).put("name", name));
+                .put("name", name));
     }
 
     private static JSONObject request(String op, String token) throws Exception {
@@ -37,12 +38,11 @@ public final class RoomTest {
     }
 
     public static void main(String[] args) throws Exception {
-        check(join("host", "2222", "").has("error"));
-        check(join("player", null, " ").has("error"));
-        String host = join("host", "1111", "").getString("token");
-        JSONObject player = join("player", null, "Иван");
+        check(join("player", " ").has("error"));
+        String host = join("host", "").getString("token");
+        JSONObject player = join("player", "Иван");
         String token = player.getString("token");
-        check(join("player", null, " иВАН ").has("error"));
+        check(join("player", " иВАН ").has("error"));
         check(poll(host).getInt("round") == 0);
         check(poll("bad").getBoolean("expired"));
         check(publish(token, true, true).has("error"));
@@ -77,13 +77,20 @@ public final class RoomTest {
         check(poll(host).getJSONArray("events").length() == 0);
         check(send(token, 1, "Россия").has("error"));
         check(send(token, 2, "Россия").getBoolean("ok"));
-        check(join("host", "1111", "").getBoolean("hostBusy"));
+        check(join("host", "").getBoolean("hostBusy"));
         check(poll(host).getInt("round") == 2);
         JSONObject takeover = new JSONObject().put("op", "join").put("role", "host")
-                .put("pin", "2222").put("takeOver", true);
+                .put("takeOver", true);
         check(room.handle(takeover).has("error"));
         check(poll(host).getInt("round") == 2);
-        String next = room.handle(takeover.put("pin", "1111")).getString("token");
+        check(room.handle(request("leave", token)).has("error"));
+        now += 14_000_000_000L;
+        check(room.handle(takeover).getBoolean("hostBusy"));
+        check(poll(host).getInt("round") == 2);
+        now += 2_000_000_000L;
+        check(room.handle(takeover).getBoolean("hostBusy"));
+        now += 14_000_000_000L;
+        String next = join("host", "").getString("token");
         String id = player.getString("id");
         JSONObject state = new JSONObject().put("simulator", true).put("open", true)
                 .put("stage", "stakes").put("mode", "stake")
@@ -91,7 +98,7 @@ public final class RoomTest {
                 .put("eligible", new org.json.JSONArray().put(id));
         JSONObject update = request("publish", next).put("state", state).put("reset", true);
         check(room.handle(update).getInt("round") == 3);
-        String other = join("player", null, "Вера").getString("token");
+        String other = join("player", "Вера").getString("token");
         check(send(other, 3, "10").has("error"));
         JSONObject data = new JSONObject();
         JSONObject bid = request("send", token).put("round", 3).put("data", data);
@@ -108,7 +115,8 @@ public final class RoomTest {
         data.put("value", true);
         check(room.handle(bid).getBoolean("ok"));
         check(poll(host).getBoolean("expired"));
-        String browser = room.handle(takeover).getString("token");
+        check(room.handle(request("leave", next)).getBoolean("ok"));
+        String browser = join("host", "").getString("token");
         check(poll(next).getBoolean("expired"));
         check(!poll(browser).getJSONObject("state").has("simulator"));
         check(poll(browser).getJSONArray("events").length() == 0);

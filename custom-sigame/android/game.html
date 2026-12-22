@@ -118,12 +118,6 @@ async function request(op, payload = {}) {
             sessionStorage.removeItem(storageKey);
             location.reload();
         }
-        if (data.hostBusy && op === 'join' && payload.role === 'host' && !payload.takeOver) {
-            if (!confirm('Ведущий уже подключён. Отключить его и взять управление? Если игру ведёт SImulator, текущий вопрос будет отменён.')) {
-                throw new Error('Управление осталось у текущего ведущего');
-            }
-            return request(op, {...payload, takeOver:true});
-        }
         if (data.error) throw new Error(data.error);
         return data;
     } finally { clearTimeout(timeout) }
@@ -134,7 +128,6 @@ function login(isHost) {
     app.innerHTML = `<form class="card stack" id="login">
         <h1>${isHost ? 'Пульт ведущего' : 'Присоединиться'}</h1>
         ${isHost ? '' : '<label>Имя<input name="name" maxlength="40" required placeholder="Как вас зовут?" autocomplete="nickname"></label>'}
-        ${isHost ? '<label>PIN ведущего<input type="password" inputmode="numeric" name="pin" pattern="[0-9]{8}" maxlength="8" placeholder="8 цифр" required autocomplete="off"></label>' : ''}
         <button class="primary">Войти</button>
         <a style="color:#d1dfff;text-align:center" href="${isHost ? '/' : '/?host'}">${isHost ? 'Я игрок' : 'Я ведущий'}</a>
     </form>`;
@@ -391,7 +384,8 @@ app.onclick = e => {
     perform(async () => {
         switch (action) {
             case 'logout':
-                if (confirm('Выйти из игры? Повторный вход игрока возможен только под новым именем, с нулевым счётом.')) {
+                if (confirm(host() ? 'Освободить место ведущего?' : 'Выйти из игры? Повторный вход игрока возможен только под новым именем, с нулевым счётом.')) {
+                    if (host()) await request('leave');
                     sessionStorage.removeItem(storageKey); location.reload();
                 }
                 return;
