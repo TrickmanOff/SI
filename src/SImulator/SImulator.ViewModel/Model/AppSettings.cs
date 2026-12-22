@@ -675,6 +675,58 @@ public sealed class AppSettings : INotifyPropertyChanged
         }
     }
 
+    private bool _useAndroidRoom;
+
+    /// <summary>Connect web buttons to an Android room instead of hosting them locally.</summary>
+    [DefaultValue(false)]
+    public bool UseAndroidRoom
+    {
+        get => _useAndroidRoom;
+        set
+        {
+            if (_useAndroidRoom != value)
+            {
+                _useAndroidRoom = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    private string _androidRoomAddress = "";
+
+    /// <summary>Base URL displayed by the Android room.</summary>
+    [DefaultValue("")]
+    public string AndroidRoomAddress
+    {
+        get => _androidRoomAddress;
+        set
+        {
+            if (_androidRoomAddress != value)
+            {
+                _androidRoomAddress = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    private string _androidRoomPin = "";
+
+    /// <summary>Host PIN for this application session only.</summary>
+    [XmlIgnore]
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string AndroidRoomPin
+    {
+        get => _androidRoomPin;
+        set
+        {
+            if (_androidRoomPin != value)
+            {
+                _androidRoomPin = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
     private bool _showLostButtonPlayers = false;
 
     /// <summary>

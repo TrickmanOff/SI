@@ -1,0 +1,170 @@
+package local.sigame.room;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/** In-memory session. Publish, submission and polling each see a single round. */
+public final class Room {
+    private static final int MAX_PLAYERS = 64;
+    private static final int MAX_NAME_LENGTH = 40;
+    private static final int MAX_STATE_BYTES = 48 * 1024;
+    private static final int MAX_EVENT_BYTES = 512;
+
+    private final String hostPin;
+    private final Map<String, String> playerIdsByToken = new LinkedHashMap<>();
+    private final Map<String, String> namesById = new LinkedHashMap<>();
+    private final Map<String, String> eventsById = new LinkedHashMap<>();
+    private String hostToken;
+    private int round;
+    private String state = "{}";
+    private boolean open;
+
+    public Room(String hostPin) {
+        if (hostPin == null || hostPin.isEmpty()) {
+            throw new IllegalArgumentException("Нужен код ведущего");
+        }
+        this.hostPin = hostPin;
+    }
+
+    public synchronized JSONObject handle(JSONObject req) throws JSONException {
+        String op = req.optString("op");
+        if ("join".equals(op)) return join(req);
+
+        String token = req.optString("token");
+        boolean host = token.equals(hostToken);
+        String id = playerIdsByToken.get(token);
+        if (!host && id == null) {
+            return error("Войдите в комнату заново").put("expired", true);
+        }
+
+        switch (op) {
+            case "poll":
+                return poll(host);
+            case "publish":
+                return host ? publish(req) : error("Только ведущий может менять состояние игры");
+            case "send":
+                return host ? error("Отвечать могут только игроки") : send(req, id);
+            default:
+                return error("Неизвестная команда");
+        }
+    }
+
+    private JSONObject join(JSONObject req) throws JSONException {
+        String role = req.optString("role");
+        String token = UUID.randomUUID().toString();
+        String id;
+        if ("host".equals(role)) {
+            if (!hostPin.equals(req.opt("pin"))) return error("Неверный код ведущего");
+            if (hostToken != null && !Boolean.TRUE.equals(req.opt("takeOver"))) {
+                return error("Ведущий уже подключён").put("hostBusy", true);
+            }
+            JSONObject previous = new JSONObject(state);
+            if (previous.optBoolean("simulator")) {
+                // A replacement host has no access to the simulator's pending question.
+                state = new JSONObject().put("scores", previous.optJSONObject("scores")).toString();
+                open = false;
+                eventsById.clear();
+                round++;
+            }
+            hostToken = token;
+            id = "host";
+        } else if ("player".equals(role)) {
+            if (namesById.size() >= MAX_PLAYERS) return error("В комнате нет свободных мест");
+            if (!(req.opt("name") instanceof String)) return error("Введите имя");
+            String name = req.getString("name").replaceAll("[\\p{Z}\\s]+", " ").trim();
+            if (name.isEmpty() || name.codePointCount(0, name.length()) > MAX_NAME_LENGTH) {
+                return error("Введите имя длиной от 1 до " + MAX_NAME_LENGTH + " символов");
+            }
+            for (String taken : namesById.values()) {
+                if (taken.equalsIgnoreCase(name)) return error("Это имя уже занято");
+            }
+            id = Integer.toString(namesById.size() + 1);
+            playerIdsByToken.put(token, id);
+            namesById.put(id, name);
+        } else {
+            return error("Выберите роль ведущего или игрока");
+        }
+        return new JSONObject().put("token", token).put("id", id).put("role", role);
+    }
+
+    private JSONObject poll(boolean host) throws JSONException {
+        JSONArray players = new JSONArray();
+        for (Map.Entry<String, String> player : namesById.entrySet()) {
+            players.put(new JSONObject().put("id", player.getKey()).put("name", player.getValue()));
+        }
+
+        JSONObject result = new JSONObject().put("round", round)
+                .put("state", new JSONObject(state)).put("players", players);
+        if (host) {
+            JSONArray events = new JSONArray();
+            for (Map.Entry<String, String> event : eventsById.entrySet()) {
+                events.put(new JSONObject().put("id", event.getKey())
+                        .put("data", new JSONObject(event.getValue())));
+            }
+            result.put("events", events);
+        }
+        return result;
+    }
+
+    private JSONObject publish(JSONObject req) throws JSONException {
+        JSONObject next = req.optJSONObject("state");
+        if (next == null) return error("Не передано состояние игры");
+        String snapshot = next.toString();
+        if (snapshot == null || snapshot.getBytes(StandardCharsets.UTF_8).length > MAX_STATE_BYTES) {
+            return error("Слишком большое состояние игры");
+        }
+        if (Boolean.TRUE.equals(req.opt("reset"))) {
+            eventsById.clear();
+            round++;
+        }
+        open = Boolean.TRUE.equals(next.opt("open"));
+        state = snapshot;
+        return new JSONObject().put("round", round);
+    }
+
+    private JSONObject send(JSONObject req, String id) throws JSONException {
+        Object requestedRound = req.opt("round");
+        if (!(requestedRound instanceof Number) || ((Number) requestedRound).doubleValue() != round) {
+            return error("Вопрос уже сменился");
+        }
+        if (!open) return error("Приём ответов закрыт");
+        if (eventsById.containsKey(id)) return error("Ваш ответ уже принят");
+        JSONObject data = req.optJSONObject("data");
+        if (data == null) return error("Не передан ответ");
+        JSONObject current = new JSONObject(state);
+        if (current.optBoolean("simulator")) {
+            JSONArray eligible = current.optJSONArray("eligible");
+            boolean allowed = false;
+            for (int i = 0; eligible != null && i < eligible.length(); i++) {
+                if (id.equals(eligible.optString(i))) allowed = true;
+            }
+            if (!allowed) return error("Сейчас вы не можете ответить");
+            if ("stakes".equals(current.optString("stage"))) {
+                JSONObject limits = current.optJSONObject("limits");
+                int max = limits == null ? 0 : limits.optInt(id, 0);
+                int stake = data.optInt("value", 0);
+                if (stake < 1 || stake > max || !Integer.toString(stake).equals(data.optString("value"))) {
+                    return error("Недопустимая ставка");
+                }
+            } else if ("buzz".equals(current.optString("mode")) && !Boolean.TRUE.equals(data.opt("value"))) {
+                return error("Нажмите кнопку ответа");
+            }
+        }
+        String snapshot = data.toString();
+        if (snapshot == null || snapshot.getBytes(StandardCharsets.UTF_8).length > MAX_EVENT_BYTES) {
+            return error("Слишком большой ответ");
+        }
+        eventsById.put(id, snapshot);
+        return new JSONObject().put("ok", true);
+    }
+
+    private static JSONObject error(String message) throws JSONException {
+        return new JSONObject().put("error", message);
+    }
+}

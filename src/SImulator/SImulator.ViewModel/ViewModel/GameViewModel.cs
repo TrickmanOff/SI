@@ -55,6 +55,9 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
     private QuestionState _state = QuestionState.Normal;
     private QuestionState _previousState;
 
+    /// <summary>Whether remote buzzers may accept a press at this point in the question.</summary>
+    public bool CanBuzz => State == QuestionState.Pressing && !IsPaused;
+
     internal QuestionState State
     {
         get => _state;

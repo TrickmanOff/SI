@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101d77">
+<title>Своя игра</title>
+<style>
+* { box-sizing:border-box }
+:root { color-scheme:dark; font:16px/1.45 system-ui,sans-serif; color:#f7f9ff; background:#0a1040 }
+body {
+    margin:0; min-height:100vh; min-height:100dvh;
+    padding:calc(65px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right))
+        calc(30px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+    background:radial-gradient(ellipse at top,#1d36bb,#101e71 46%,#090e37) fixed;
+    overflow-wrap:anywhere;
+}
+body::before,body::after {
+    content:""; position:fixed; pointer-events:none; inset:env(safe-area-inset-top) 0 0;
+}
+body::before { background:center top url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22360%22 height=%22400%22 viewBox=%220 0 360 400%22> <defs> <path id=%22arm%22 d=%22M0-9V9 M-3-7L0-4L3-7 M-3 7L0 4L3 7%22/> <g id=%22flake%22 fill=%22none%22 stroke=%22%23cceeff%22 stroke-width=%221.4%22 stroke-linecap=%22round%22> <use href=%22%23arm%22/> <use href=%22%23arm%22 transform=%22rotate%2860%29%22/> <use href=%22%23arm%22 transform=%22rotate%28-60%29%22/> </g> </defs> <use href=%22%23flake%22 transform=%22translate%2844 93%29 rotate%2810%29%22 opacity=%22.7%22/> <use href=%22%23flake%22 transform=%22translate%28226 48%29 scale%28.65%29%22 opacity=%22.5%22/> <use href=%22%23flake%22 transform=%22translate%28303 155%29 rotate%2821%29 scale%281.25%29%22 opacity=%22.85%22/> <use href=%22%23flake%22 transform=%22translate%28147 211%29 rotate%287%29 scale%28.8%29%22 opacity=%22.6%22/> <use href=%22%23flake%22 transform=%22translate%2865 338%29 rotate%2824%29 scale%281.2%29%22 opacity=%22.8%22/> <use href=%22%23flake%22 transform=%22translate%28245 302%29 scale%28.65%29%22 opacity=%22.55%22/> <path d=%22M95 31h0 M166 110h0 M24 213h0 M185 323h0 M302 375h0 M334 54h0 M106 254h0 M309 269h0 M204 174h0 M75 144h0 M258 213h0 M112 384h0 M12 302h0%22 stroke=%22%23fff%22 stroke-width=%223%22 stroke-linecap=%22round%22 opacity=%22.6%22/> </svg>"); opacity:.55 }
+body::after { background:center top repeat-x url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22320%22 height=%2264%22 viewBox=%220 0 320 64%22> <defs> <radialGradient id=%22halo%22> <stop stop-color=%22white%22 stop-opacity=%22.7%22/> <stop offset=%221%22 stop-color=%22white%22 stop-opacity=%220%22/> </radialGradient> <g id=%22light%22> <circle cy=%2211%22 r=%2218%22 fill=%22url%28%23halo%29%22 opacity=%22.44%22/> <rect x=%22-3%22 y=%22-1%22 width=%226%22 height=%228%22 rx=%221%22 fill=%22%23172c4d%22/> <ellipse cy=%2211%22 rx=%225%22 ry=%227%22 fill=%22currentColor%22/> <ellipse cx=%22-1.5%22 cy=%2210%22 rx=%221.4%22 ry=%223%22 fill=%22%23fff%22 opacity=%22.8%22/> </g> </defs> <path d=%22M0 2 Q160 66 320 2%22 fill=%22none%22 stroke=%22%230a1c46%22 stroke-width=%223%22/> <use href=%22%23light%22 transform=%22translate%2820 9%29 rotate%2817%29%22 color=%22%23ff7672%22/> <use href=%22%23light%22 transform=%22translate%2860 21%29 rotate%289%29%22 color=%22%23ffdf76%22/> <use href=%22%23light%22 transform=%22translate%28100 29%29 rotate%2810%29%22 color=%22%2356efca%22/> <use href=%22%23light%22 transform=%22translate%28140 33%29 rotate%28-6%29%22 color=%22%2391ddff%22/> <use href=%22%23light%22 transform=%22translate%28180 33%29 rotate%284%29%22 color=%22%23ff7672%22/> <use href=%22%23light%22 transform=%22translate%28220 29%29 rotate%28-9%29%22 color=%22%23ffdf76%22/> <use href=%22%23light%22 transform=%22translate%28260 21%29 rotate%28-12%29%22 color=%22%2356efca%22/> <use href=%22%23light%22 transform=%22translate%28300 9%29 rotate%28-17%29%22 color=%22%2391ddff%22/> </svg>"); background-size:clamp(270px,95vw,380px) auto }
+@media (prefers-reduced-motion:no-preference) {
+    body::before { animation:snowfall 40s linear infinite }
+}
+@keyframes snowfall { to { background-position:center 400px } }
+main { position:relative; max-width:510px; margin:auto }
+main.host { max-width:1060px }
+header,.row { display:flex; gap:10px; align-items:center; flex-wrap:wrap }
+header { justify-content:space-between; padding:12px 2px 20px }
+.logo { font-size:21px; font-weight:900; letter-spacing:.06em; text-transform:uppercase }
+.logo span { color:#ffdb82 }
+#status { color:#a9ffdc; font-size:14px }
+#status.off { color:#ffb4ab }
+.card {
+    padding:clamp(16px,4vw,26px); border-radius:22px; border:1px solid #879dff55;
+    background:#111e62f7; box-shadow:0 12px 40px #03082736; min-width:0;
+}
+.grid,.stack { display:grid; gap:16px; align-items:start; grid-template-columns:minmax(0,1fr) }
+@media(min-width:820px) {
+    .host .grid { grid-template-columns:minmax(0,1.95fr) minmax(300px,1fr) }
+}
+h1,h2,p { margin:0 }
+h1 { font-size:clamp(24px,5vw,32px); line-height:1.22; letter-spacing:-.025em }
+h2 { font-size:20px }
+p,small,.hint { color:#c2cffc }
+small,.hint { font-size:14px }
+.gold { color:#ffdc90 }
+.ok { color:#8df1ce }
+.bad { color:#ffa6af }
+.grow { flex:1; min-width:0 }
+input,button,select { font:inherit; color:inherit; border-radius:12px; padding:12px 15px; min-height:48px; min-width:0; }
+input,select { width:100%; border:1px solid #7088ec; background:#080f43 }
+input::placeholder { color:#99a9d9 }
+input[type=checkbox] { width:22px; height:22px; min-height:0; margin:0; accent-color:#ffbc67; cursor:pointer }
+button {
+    background:#2b439e; color:white; font-weight:650; border:0; cursor:pointer;
+    touch-action:manipulation; transition:background-color .15s;
+}
+button:not(:disabled):hover { filter:brightness(1.12) }
+button:not(:disabled):active { transform:translateY(1px) }
+button:disabled { opacity:.48; cursor:default }
+:focus-visible { outline:3px solid #ffdb82; outline-offset:2px }
+button.primary { background:linear-gradient(105deg,#ffdc89,#ffad66); color:#231646 }
+button.good { background:#79e0bf; color:#0b303b }
+button.wrong { background:#ffadba; color:#47142f }
+button.compact { min-height:42px; font-size:14px; padding:8px 12px }
+button.buzz { width:100%; min-height:clamp(118px,24vh,260px); font-size:32px; border-radius:24px; box-shadow:inset 0 -7px #d17f47 }
+.entry { border-top:1px solid #97abff33; padding-top:14px }
+.entry:first-child { border-top:0; padding-top:0 }
+.score { font-variant-numeric:tabular-nums; font-size:20px; font-weight:750; color:#ffdc90 }
+.tag { display:inline-block; font-size:13px; color:#ccddff; background:#273a8d; border-radius:20px; padding:5px 10px }
+#notice:not(:empty) { padding:12px 16px; background:#7f263e; margin-bottom:12px; border-radius:12px }
+[hidden] { display:none!important }
+@media(max-height:500px) {
+    body { padding-top:env(safe-area-inset-top) }
+    body::after { display:none }
+}
+</style>
+<body>
+<main>
+<header><div class="logo"><span>✦</span> Своя игра</div><div id="status" role="status"></div></header>
+<div id="notice" role="alert"></div>
+<div id="app"></div>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const app = $('app');
+const escapeText = value => String(value ?? '').replace(/[&<>"]/g, c => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'
+}[c]));
+const storageKey = 'sigame-session-' + (new URLSearchParams(location.search).has('host') ? 'host' : 'player');
+let session = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
+let state = {}, players = [], events = [], round = -1, revision = 0, polling = false, busy = false;
+let groups = [], sent = -1;
+const host = () => session?.role === 'host';
+const score = id => Number(state.scores?.[id]) || 0;
+const name = id => escapeText(players.find(p => p.id === id)?.name || 'Игрок');
+const modes = {buzz:'На кнопку', unique:'Уникальные ответы', stake:'Со ставками'};
+const save = () => sessionStorage.setItem(storageKey, JSON.stringify(session));
+
+async function request(op, payload = {}) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 6000);
+    try {
+        const response = await fetch('/api', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({op, token:session?.token, ...payload}), signal:controller.signal
+        });
+        const data = await response.json();
+        if (data.expired) {
+            sessionStorage.removeItem(storageKey);
+            location.reload();
+        }
+        if (data.hostBusy && op === 'join' && payload.role === 'host' && !payload.takeOver) {
+            if (!confirm('Ведущий уже подключён. Отключить его и взять управление? Если игру ведёт SImulator, текущий вопрос будет отменён.')) {
+                throw new Error('Управление осталось у текущего ведущего');
+            }
+            return request(op, {...payload, takeOver:true});
+        }
+        if (data.error) throw new Error(data.error);
+        return data;
+    } finally { clearTimeout(timeout) }
+}
+
+function login(isHost) {
+    $('status').textContent = 'Вход в игру';
+    app.innerHTML = `<form class="card stack" id="login">
+        <h1>${isHost ? 'Пульт ведущего' : 'Присоединиться'}</h1>
+        ${isHost ? '' : '<label>Имя<input name="name" maxlength="40" required placeholder="Как вас зовут?" autocomplete="nickname"></label>'}
+        ${isHost ? '<label>PIN ведущего<input type="password" inputmode="numeric" name="pin" pattern="[0-9]{8}" maxlength="8" placeholder="8 цифр" required autocomplete="off"></label>' : ''}
+        <button class="primary">Войти</button>
+        <a style="color:#d1dfff;text-align:center" href="${isHost ? '/' : '/?host'}">${isHost ? 'Я игрок' : 'Я ведущий'}</a>
+    </form>`;
+}
+
+function mount() {
+    document.querySelector('main').classList.toggle('host',host());
+    $('status').textContent = 'Подключаемся…';
+    app.innerHTML = '<div class="grid"><div class="card stack" id="stage"></div><section class="card stack"><div class="row"><h2 class="grow">Счёт</h2><span class="tag" id="count"></span></div><div id="scores" class="stack"></div><button class="compact" data-action="logout">Выйти</button></section></div>';
+}
+
+function leaderboard() {
+    $('count').textContent = 'Игроков · ' + players.length;
+    const rows = players.slice().sort((a,b) => score(b.id)-score(a.id)).map((p,i) =>
+        `<div class="row entry"><span class="hint">${i+1}</span><b class="grow">${name(p.id)}${p.id === session.id ? ' · вы' : ''}</b>
+        <span class="score">${score(p.id)}</span>${host() && (!state.stage || state.stage === 'result') ? `<button class="compact" data-action="edit" data-index="${players.indexOf(p)}" aria-label="Исправить счёт">✎</button>` : ''}</div>`
+    ).join('') || '<p>Здесь появятся игроки, когда введут имя.</p>';
+    if ($('scores').innerHTML !== rows) $('scores').innerHTML = rows;
+}
+
+function setup() {
+    return `<form id="start" class="stack">
+        <h2>Новый вопрос</h2>
+        <div class="row">
+        <label class="grow">Режим<select name="mode">${Object.entries(modes).map(([k,v]) =>
+            `<option value="${k}" ${state.mode===k?'selected':''}>${v}</option>`).join('')}</select></label>
+        <label style="width:110px">Цена<input name="price" type="number" min="1" max="1000000" value="${Number(state.price)||100}" required></label></div>
+        <label>Текст вопроса<input name="prompt" maxlength="300" placeholder="Можно прочитать вслух"></label>
+        <button class="primary" id="startButton" ${players.length ? '' : 'disabled'}>Начать</button>
+        <small>На кнопку отвечает первый нажавший. За уникальный верный ответ начисляется цена вопроса, за остальные — ноль. Ставки от 1 до цены вопроса прибавляются или вычитаются.</small>
+    </form>`;
+}
+
+function playerControls() {
+    if (!state.open) return '<p>Ведущий проверяет ответы.</p>';
+    if (session.sent === round || sent === round) return '<h2 class="ok">Принято ✓</h2><p>Ждём ведущего.</p>';
+    if (state.simulator && !state.eligible?.includes(session.id)) {
+        return '<p>Ожидайте следующего вопроса или обратитесь к ведущему.</p>';
+    }
+    if (state.stage === 'stakes') {
+        const max = Number(state.simulator ? state.limits?.[session.id] : state.price);
+        if (!Number.isInteger(max) || max < 1) return '<p>У вас нет доступных баллов для ставки.</p>';
+        return `<form class="stack" id="send">
+        <label>Ставка от 1 до ${max}<input required name="value" type="number" inputmode="numeric" min="1" max="${max}"></label>
+        <button class="primary">Сделать ставку</button></form>`;
+    }
+    if (state.mode === 'buzz') return '<button class="primary buzz" data-action="buzz">Ответить</button>';
+    if (state.mode === 'stake' && !state.eligible?.includes(session.id)) return '<p>Вы пропустили ставку. Ждите следующего вопроса.</p>';
+    const hint = state.mode === 'unique' ? 'Баллы получат только те, чей верный ответ никто не повторил.'
+        : state.mode === 'stake' ? 'Верный ответ принесёт вашу ставку, за ошибку она вычитается.' : '';
+    return `<form class="stack" id="send">
+        <input required name="value" aria-label="Ваш ответ" placeholder="Ваш ответ" maxlength="200" autocomplete="off" enterkeyhint="send">
+        <button class="primary">Отправить</button>
+        ${hint ? `<small>${hint}</small>` : ''}
+    </form>`;
+}
+
+function collectGroups() {
+    const grouped = new Map();
+    const ids = state.mode === 'stake' ? state.eligible : events.map(e => e.id);
+    for (const id of ids) {
+        const value = String(events.find(e => e.id === id)?.data?.value ?? '').trim().slice(0,200);
+        if (!value && state.mode !== 'stake') continue;
+        const key = state.mode === 'stake' ? id : value.toLocaleLowerCase('ru').replace(/\s+/g,' ');
+        if (!grouped.has(key)) grouped.set(key,{items:[],correct:value ? null : false});
+        grouped.get(key).items.push({id,value});
+    }
+    groups = [...grouped.values()];
+}
+
+function review() {
+    const unique = state.mode === 'unique';
+    const winners = groups.filter(g => g.correct && g.items.length === 1).map(g => name(g.items[0].id));
+    return `<h2>Проверка ответов</h2>${unique ? '<p>Отметьте одинаковые варианты и объедините их. Повторы не приносят баллов.</p><button data-action="merge" id="merge" disabled>Объединить отмеченные</button>' : ''}
+    ${groups.map((g,i) => {
+        const duplicate = g.items.length > 1;
+        const item = g.items[0];
+        return `<div class="entry stack"><div class="row">
+            ${unique ? `<input aria-label="Выбрать группу ${i+1}" class="pick" type="checkbox" value="${i}">` : ''}
+            <div class="grow"><b>${[...new Set(g.items.map(a=>escapeText(a.value)))].join(' / ') || 'Нет ответа'}</b>
+            <p>${g.items.map(a=>name(a.id)).join(', ')}${unique ? '' : ' · ставка ' + (session.bids?.[item.id] ?? 'нет данных')}</p></div>
+            ${duplicate ? `<span class="tag">Повтор · 0</span><button class="compact" data-action="split" data-index="${i}">Разделить</button>` : item.value ? `
+            <button class="compact ${g.correct===true?'good':''}" data-action="yes" data-index="${i}">Верно</button>
+            <button class="compact ${g.correct===false?'wrong':''}" data-action="no" data-index="${i}">Неверно</button>` : ''}
+        </div></div>`;
+    }).join('') || '<p>Ответов нет.</p>'}
+    <div class="entry">Получат баллы · <b class="ok">${winners.join(', ') || 'никто'}</b></div>
+    <button class="primary" data-action="award" ${groups.some(g=>g.items.length===1 && g.correct===null)?'disabled':''}>Начислить баллы</button>`;
+}
+
+function render() {
+    const panel = $('stage');
+    const preface = host() ? 'Ведущий' : name(session.id);
+    let html = `<div class="row"><b class="grow">${preface}</b>${state.mode ? `<span class="tag">${state.mode === 'text' ? 'Для всех' : modes[state.mode]}${Number(state.price) > 0 ? ` · ${Number(state.price)}` : ''}</span>` : ''}</div>`;
+    if (state.simulator && (!state.stage || state.stage === 'result')) {
+        html += '<p>Слушайте ведущего.</p>';
+    } else if (!state.stage || state.stage === 'result') {
+        if (state.stage) html += '<h1>Итоги вопроса</h1>' + (state.changes.map(([id,n]) =>
+            `<div class="row"><b class="grow">${name(id)}</b><b class="${n>0?'ok':'bad'}">${n>0?'+':''}${Number(n)}</b></div>`
+        ).join('') || '<p>Счёт не изменился.</p>');
+        html += host() ? setup() : '<p>Ждём следующего вопроса.</p>';
+    } else {
+        html += `<h1>${escapeText(state.prompt) || (state.stage === 'stakes' ? 'Приём ставок' : 'Слушайте ведущего')}</h1>`;
+        if (state.buzzer) {
+            html += `<h2 class="gold">Отвечает ${name(state.buzzer)}</h2>`;
+            if (host()) html += `<div class="row"><button class="good grow" data-action="right">Верно +${Number(state.price)}</button>
+                <button class="wrong grow" data-action="wrong">Ошибка −${Number(state.price)}</button></div>`;
+        } else if (!host()) html += playerControls();
+        else if (state.open) {
+            html += `<p id="progress"></p>`;
+            if (state.mode !== 'buzz') html += `<button class="primary" data-action="close">${state.stage==='stakes'?'Открыть вопрос':'Завершить приём'}</button>`;
+        } else html += review();
+        if (host()) html += '<button class="compact" data-action="cancel">Отменить вопрос</button>';
+    }
+    panel.innerHTML = html;
+}
+
+function update() {
+    leaderboard();
+    if ($('startButton')) $('startButton').disabled = !players.length;
+    if ($('progress')) $('progress').textContent = state.mode === 'buzz' ? 'Ждём первого нажатия…' :
+        'Принято · ' + events.length + ' из ' + (state.eligible || players).length;
+}
+
+async function poll() {
+    if (!session || polling || busy) return;
+    polling = true;
+    const rev = revision;
+    try {
+        const data = await request('poll');
+        if (busy || revision !== rev) return;
+        $('status').className = '';
+        $('status').textContent = '● В игре';
+        const changed = round !== data.round || JSON.stringify(state) !== JSON.stringify(data.state);
+        const eventsChanged = JSON.stringify(events) !== JSON.stringify(data.events || []);
+        const input = document.querySelector('#send input');
+        const draft = input && data.round === round && data.state.stage === state.stage ? input.value : null;
+        round = data.round; players = data.players; events = data.events || []; state = data.state;
+        const reviewing = host() && !state.simulator && state.stage === 'review';
+        if (reviewing && (changed || eventsChanged)) collectGroups();
+        if (changed || (reviewing && eventsChanged)) {
+            render();
+            const replacement = document.querySelector('#send input');
+            if (draft !== null && replacement) replacement.value = draft;
+        }
+        update();
+        if (host() && !state.simulator && state.open && state.mode === 'buzz' && events.length)
+            await perform(() => publish({...state,open:false,buzzer:events[0].id}));
+    } catch (e) {
+        $('status').className = 'off';
+        $('status').textContent = '● Нет связи';
+    } finally { polling = false }
+}
+
+async function perform(action) {
+    if (busy) return;
+    busy = true; revision++;
+    $('notice').textContent = '';
+    app.inert = true;
+    try { await action() }
+    catch(e) { $('notice').textContent = e.message || 'Не удалось выполнить действие' }
+    finally { busy = false; app.inert = false; poll() }
+}
+
+async function publish(next,reset=false) {
+    await request('publish',{state:next,reset});
+    round = -1;
+}
+
+async function send(value) {
+    if (sent === round || session.sent === round) return;
+    if (typeof value === 'string' && !value) throw new Error('Введите ответ');
+    await request('send',{round,data:{value}});
+    session.sent = sent = round; save(); render();
+}
+
+async function finish(changes) {
+    const scores = {...state.scores};
+    for (const [id,delta] of changes) scores[id] = score(id) + delta;
+    await publish({stage:'result',mode:state.mode,price:state.price,open:false,scores,changes},true);
+}
+
+app.onsubmit = e => {
+    e.preventDefault();
+    const fields = Object.fromEntries(new FormData(e.target));
+    perform(async () => {
+        if (e.target.id === 'login') {
+            session = await request('join',{...fields,name:fields.name?.trim() || '',role:fields.name===undefined?'host':'player'});
+            save(); mount();
+        } else if (e.target.id === 'send') {
+            const value = fields.value.trim();
+            await send(state.stage === 'stakes' ? String(Number(value)) : value);
+        }
+        else if (e.target.id === 'start') {
+            const stakes = fields.mode === 'stake';
+            session.prompt = fields.prompt.trim(); save();
+            await publish({scores:state.scores || {}, mode:fields.mode,price:Number(fields.price),
+                stage:stakes?'stakes':'ask',open:true,prompt:stakes?'':session.prompt},true);
+        }
+    });
+};
+
+const selected = () => Array.from(app.querySelectorAll('.pick:checked'),el=>groups[Number(el.value)]);
+app.onchange = () => { if ($('merge')) $('merge').disabled = selected().length < 2 };
+app.onclick = e => {
+    const button = e.target.closest('button[data-action]');
+    if (!button) return;
+    const action = button.dataset.action;
+    const index = Number(button.dataset.index);
+    perform(async () => {
+        switch (action) {
+            case 'logout':
+                if (confirm('Выйти из игры? Повторный вход игрока возможен только под новым именем, с нулевым счётом.')) {
+                    sessionStorage.removeItem(storageKey); location.reload();
+                }
+                return;
+            case 'buzz': return send(true);
+            case 'cancel': if (confirm('Отменить вопрос без изменения счёта?')) await finish([]); return;
+            case 'right': case 'wrong': return finish([[state.buzzer,state.price*(action==='right'?1:-1)]]);
+            case 'edit': {
+                const id = players[index].id;
+                const value = prompt('Новый счёт игрока',String(score(id)));
+                if (value === null) return;
+                if (!/^-?\d{1,10}$/.test(value)) throw new Error('Введите целое число');
+                return publish({...state,scores:{...state.scores,[id]:Number(value)}});
+            }
+            case 'close':
+                if (state.stage === 'stakes') {
+                    const bids = Object.fromEntries(events.map(e=>[e.id,Number(e.data?.value)]).filter(([,v])=>Number.isInteger(v)&&v>0&&v<=state.price));
+                    if (!Object.keys(bids).length) throw new Error('Нет ставок');
+                    session.bids = bids; save();
+                    return publish({...state,eligible:Object.keys(bids),stage:'ask',prompt:session.prompt || ''},true);
+                }
+                return publish({...state,open:false,stage:'review'});
+            case 'merge': {
+                const list = selected();
+                if (list.length < 2) return;
+                groups = [{items:list.flatMap(g=>g.items),correct:null}, ...groups.filter(g=>!list.includes(g))];
+                break;
+            }
+            case 'split':
+                groups.splice(index,1,...groups[index].items.map(item=>({items:[item],correct:null})));
+                break;
+            case 'yes': case 'no': groups[index].correct = action === 'yes'; break;
+            case 'award': {
+                if (state.mode === 'stake' && !session.bids) throw new Error('Для проверки ставок откройте исходную вкладку ведущего или отмените вопрос');
+                const changes = [];
+                for (const g of groups) {
+                    if (g.items.length !== 1) continue;
+                    const id = g.items[0].id;
+                    if (state.mode === 'stake') changes.push([id,session.bids[id]*(g.correct?1:-1)]);
+                    else if (g.correct) changes.push([id,state.price]);
+                }
+                return finish(changes);
+            }
+        }
+        render();
+    });
+};
+if (session) { mount(); poll() }
+else login(new URLSearchParams(location.search).has('host'));
+function schedulePoll() {
+    setTimeout(() => { poll(); schedulePoll() }, state.simulator ? 250 : 500);
+}
+schedulePoll();
+</script>
+</body>
+</html>
