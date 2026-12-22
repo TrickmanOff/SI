@@ -464,12 +464,10 @@ internal sealed class GameEngineController : IQuestionEnginePlayHandler, ISIEngi
     {
         GameViewModel.OnRound(round.Name, strategyType);
 
-        if (round.Type is RoundTypes.Standart or RoundTypes.Unique)
+        if (GameViewModel.RoundTimeMax > 0 && round.Type is RoundTypes.Standart or RoundTypes.Unique)
         {
-            if (GameViewModel.RoundTimeMax > 0)
-            {
-                GameViewModel.RunRoundTimer.Execute(0);
-            }
+            // Reset each round and let the moderator start its clock explicitly.
+            GameViewModel.StopRoundTimer.Execute(0);
         }
     }
 

@@ -103,6 +103,34 @@ public sealed class SimulatorViewModelTests
         }
     }
 
+    [Test]
+    public async Task RoundClock_ShouldStartPausedAndResumeWithoutResetting()
+    {
+        var main = new MainViewModel(_appSettings, _platformManager) { PackageSource = new TestPackageSource() };
+        await main.Start.ExecuteAsync(null);
+        await using var game = main.Game!;
+
+        for (var i = 0; i < 20 && game.ActiveRoundCommand == null; i++)
+        {
+            game.Next.Execute(null);
+            await Task.Delay(200);
+        }
+
+        Assert.That(game.ActiveRoundCommand, Is.SameAs(game.RunRoundTimer));
+        Assert.That(game.RoundTime, Is.Zero);
+        game.ActiveRoundCommand!.Execute(null);
+        Assert.That(game.ActiveRoundCommand, Is.SameAs(game.StopRoundTimer));
+        for (var i = 0; i < 30 && game.RoundTime == 0; i++) await Task.Delay(100);
+        game.ActiveRoundCommand!.Execute(null);
+        var elapsed = game.RoundTime;
+        Assert.That(elapsed, Is.Positive);
+        await Task.Delay(1100);
+        Assert.That(game.RoundTime, Is.EqualTo(elapsed));
+        game.ActiveRoundCommand!.Execute(null);
+        Assert.That(game.RoundTime, Is.EqualTo(elapsed));
+        Assert.That(game.ActiveRoundCommand, Is.SameAs(game.StopRoundTimer));
+    }
+
     /// <summary>
     /// Tests player management - adding, updating, and managing player state.
     /// </summary>

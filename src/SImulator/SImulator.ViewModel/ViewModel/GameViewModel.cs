@@ -1085,6 +1085,12 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
     private void RoundTimer_Elapsed(object? state) => UI.Execute(
         () =>
         {
+            // A tick may already be queued on the UI thread when the timer is paused.
+            if (ActiveRoundCommand != StopRoundTimer)
+            {
+                return;
+            }
+
             RoundTime++;
 
             if (RoundTime >= RoundTimeMax)

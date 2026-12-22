@@ -30,8 +30,11 @@ public sealed class UniqueAnswerGameTests
         }
 
         await AdvanceUntilAsync(game, () => game.PresentationController.SelectionCallback != null);
+        Assert.That(game.ActiveRoundCommand, Is.SameAs(game.RunRoundTimer));
+        Assert.That(game.RoundTime, Is.Zero);
         game.LocalInfo.SelectQuestion.Execute(game.LocalInfo.RoundInfo.Single().Questions.Single());
         await AdvanceUntilAsync(game, () => game.IsCollectingUniqueAnswers);
+        Assert.That(game.ActiveRoundCommand, Is.SameAs(game.RunRoundTimer));
         Assert.That(game.Price, Is.EqualTo(100));
         Assert.That(game.QuestionForAll, Is.True);
         Assert.That(game.IsCommonPrice, Is.True);
