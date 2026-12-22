@@ -742,7 +742,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
     private void AddStake_Executed(object? arg)
     {
-        if (arg is not PlayerInfo player)
+        if (IsUniqueQuestion || arg is not PlayerInfo player)
         {
             return;
         }
@@ -793,7 +793,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
     private void SubtractStake_Executed(object? arg)
     {
-        if (arg is not PlayerInfo player)
+        if (IsUniqueQuestion || arg is not PlayerInfo player)
         {
             return;
         }
@@ -1098,6 +1098,12 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
             if (ThinkingTime < ThinkingTimeMax)
             {
+                return;
+            }
+
+            if (IsCollectingUniqueAnswers)
+            {
+                CloseUniqueAnswers();
                 return;
             }
 
@@ -1459,6 +1465,33 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
                 IsPaused = false;
             }
 
+            if (IsCollectingUniqueAnswers)
+            {
+                CloseUniqueAnswers();
+                return;
+            }
+
+            if (UniqueReview != null)
+            {
+                if (!UniqueReview.IsComplete)
+                {
+                    return;
+                }
+
+                var award = Math.Max(0, Price);
+                var winners = UniqueReview.Winners.Where(Players.Contains).ToArray();
+                UniqueReview = null;
+
+                foreach (var player in winners)
+                {
+                    player.Sum += award;
+                    player.Right++;
+                    _answeringHistory.Push(Tuple.Create(player, award, true));
+                    _gameLogger.Write("{0} +{1}", player.Name, award);
+                    PresentationController.PlayerIsRight(Players.IndexOf(player));
+                }
+            }
+
             if (_continuation != null)
             {
                 _continuation();
@@ -1476,6 +1509,8 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
     internal void OnQuestionType(string typeName, bool isDefault)
     {
+        IsUniqueQuestion = typeName == QuestionTypes.Unique;
+
         if (isDefault)
         {
             _gameActions.MoveNext();
@@ -1517,6 +1552,11 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
                 {
                     PrintQuestionType(typeName, Resources.QuestionTypeStakeForAll.ToUpper(), "", -1);
                 }
+                break;
+
+            case QuestionTypes.Unique:
+                ActiveQuestionTypeName = Resources.ResourceManager.GetString("UniqueAnswers", Resources.Culture) ?? typeName;
+                PrintQuestionType(typeName, ActiveQuestionTypeName.ToUpper(), "", -1);
                 break;
 
             case QuestionTypes.ForAll:
@@ -1691,6 +1731,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
                 PresentationController.OnFinalThink();
             }    
 
+            IsCollectingUniqueAnswers = IsUniqueQuestion;
             _buttonManager?.TryGetCommandExecutor()?.AskTextAnswer();
 
             var time = Settings.Model.FinalQuestionThinkingTime;
@@ -1746,6 +1787,9 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
     private void ClearState()
     {
         StopQuestionTimer_Executed(0);
+        CancelUniqueAnswers();
+        UniqueReview = null;
+        IsUniqueQuestion = false;
         StopThinkingTimer_Executed(0);
 
         StopButtons();
@@ -1983,6 +2027,56 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
         }
     }
 
+    private bool _isUniqueQuestion;
+    private bool _isCollectingUniqueAnswers;
+    private UniqueAnswerReview? _uniqueReview;
+
+    /// <summary>Whether scoring is managed by the unique answer review.</summary>
+    public bool IsUniqueQuestion
+    {
+        get => _isUniqueQuestion;
+        private set { _isUniqueQuestion = value; OnPropertyChanged(); }
+    }
+
+    /// <summary>Whether submissions are still accepted.</summary>
+    public bool IsCollectingUniqueAnswers
+    {
+        get => _isCollectingUniqueAnswers;
+        private set { _isCollectingUniqueAnswers = value; OnPropertyChanged(); }
+    }
+
+    /// <summary>Host review of the closed submissions before scores are applied.</summary>
+    public UniqueAnswerReview? UniqueReview
+    {
+        get => _uniqueReview;
+        private set { _uniqueReview = value; OnPropertyChanged(); }
+    }
+
+    private void CancelUniqueAnswers()
+    {
+        if (!IsCollectingUniqueAnswers)
+        {
+            return;
+        }
+
+        IsCollectingUniqueAnswers = false;
+        if (_isThinking)
+        {
+            StopThinkingTimer_Executed(0);
+        }
+        else
+        {
+            // The host can disable the thinking timer while still collecting text.
+            _buttonManager?.TryGetCommandExecutor()?.Cancel();
+        }
+    }
+
+    private void CloseUniqueAnswers()
+    {
+        CancelUniqueAnswers();
+        UniqueReview = new UniqueAnswerReview(Players);
+    }
+
     public bool QuestionForAll { get; internal set; }
 
     public bool IsQuestionFinished { get; internal set; }
@@ -2094,6 +2188,12 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
         var player = Players.FirstOrDefault(p => p.Name == playerName);
 
         if (player == null)
+        {
+            return;
+        }
+
+        if (IsUniqueQuestion && (!IsCollectingUniqueAnswers || isPreliminary
+            || string.IsNullOrWhiteSpace(answer) || !string.IsNullOrEmpty(player.Answer)))
         {
             return;
         }
@@ -2343,6 +2443,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
         foreach (var player in Players)
         {
             player.Answer = "";
+            player.IsPreliminaryAnswer = false;
         }
     }
 

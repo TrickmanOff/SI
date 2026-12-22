@@ -156,4 +156,15 @@
   <data name="MediaRestart" xml:space="preserve">
     <value>Запустить видео/аудио заново</value>
   </data>
+  <data name="UniqueTitle" xml:space="preserve"><value>Уникальные ответы</value></data>
+  <data name="UniqueCollect" xml:space="preserve"><value>Идёт приём ответов. Нажмите →, чтобы закончить приём.</value></data>
+  <data name="UniqueHint" xml:space="preserve"><value>Отметьте одинаковые по смыслу ответы и объедините их. Проверьте одиночные ответы.</value></data>
+  <data name="UniqueMerge" xml:space="preserve"><value>Объединить</value></data>
+  <data name="UniqueSplit" xml:space="preserve"><value>Разделить</value></data>
+  <data name="UniqueRepeat" xml:space="preserve"><value>Повтор · 0</value></data>
+  <data name="UniqueCorrect" xml:space="preserve"><value>Верно</value></data>
+  <data name="UniqueWrong" xml:space="preserve"><value>Неверно</value></data>
+  <data name="UniqueEmpty" xml:space="preserve"><value>Нет ответов</value></data>
+  <data name="UniqueAward" xml:space="preserve"><value>→ Начислить баллы и продолжить</value></data>
+  <data name="UniqueWinners" xml:space="preserve"><value>Получат баллы</value></data>
 </root>

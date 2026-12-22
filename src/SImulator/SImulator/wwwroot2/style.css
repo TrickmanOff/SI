@@ -26,3 +26,50 @@ button.join:nth-child(1), button.join:nth-child(3) {
 	.tableContextView .reactionButton, .tableContextView .ready_button {
 		display: none;
 	}
+
+/* Keep the send button visible on narrow phones and with enlarged fonts. */
+.answerInputHost .answerInput {
+	min-width: 0;
+}
+
+/* Keep the decorations behind the game, including its touch targets. */
+#reactHost {
+	position: relative;
+	z-index: 1;
+	padding: env(safe-area-inset-top) env(safe-area-inset-right)
+		env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+body::before, body::after {
+	content: "";
+	position: fixed;
+	pointer-events: none;
+	inset: env(safe-area-inset-top) 0 0;
+}
+
+body::before {
+	background: url("snow.svg") center top;
+	mask-image: linear-gradient(transparent 45px, black 125px, transparent 43%, transparent 57%, black 90%);
+	-webkit-mask-image: linear-gradient(transparent 45px, black 125px, transparent 43%, transparent 57%, black 90%);
+}
+
+body::after {
+	background: url("garland.svg") center top repeat-x;
+	background-size: clamp(280px, 100vw, 420px) auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	body::before {
+		animation: snowfall 28s linear infinite;
+	}
+}
+
+@keyframes snowfall {
+	to { background-position: center 400px; }
+}
+
+@media (max-height: 380px) {
+	body::before, body::after {
+		display: none;
+	}
+}

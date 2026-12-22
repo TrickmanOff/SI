@@ -143,6 +143,28 @@ public sealed class QuestionEngineTests
         Assert.That(handler.Events, Does.Contain("SetAnswerer:all::"));
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void UniqueAnswers_ShouldAskEveryoneDirectlyWithoutStakes(bool roundOverride)
+    {
+        var question = CreateQuestion("Question", "Answer");
+        question.TypeName = roundOverride ? QuestionTypes.StakeAll : QuestionTypes.Unique;
+        var options = CreateDefaultOptions();
+        if (roundOverride)
+        {
+            options.ForcedTypeName = QuestionTypes.Unique;
+            options.PlaySpecials = false;
+        }
+
+        var handler = new TestQuestionEnginePlayHandler();
+        var engine = new QuestionEngine(question, options, handler);
+        PlayToEnd(engine);
+
+        Assert.That(engine.QuestionTypeName, Is.EqualTo(QuestionTypes.Unique));
+        Assert.That(handler.Events.Where(e => e.StartsWith("SetAnswerer:")), Is.EqualTo(new[] { "SetAnswerer:all::" }));
+        Assert.That(handler.Events, Does.Contain("AskAnswer:direct:0"));
+    }
+
     [TestCase(ContentTypes.Image)]
     [TestCase(ContentTypes.Audio)]
     [TestCase(ContentTypes.Video)]

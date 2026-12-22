@@ -97,22 +97,27 @@
                     </Button>
                     <DockPanel Margin="8,0">
                         <TextBlock DockPanel.Dock="Top" Text="{Binding ShowmanReplic}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,4" IsVisible="{Binding ShowmanReplic, Converter={x:Static v:Converters.NotEmpty}}" />
-                        <v:StageView />
+                        <TextBlock DockPanel.Dock="Top" Text="{x:Static p:AvaloniaResources.UniqueCollect}" IsVisible="{Binding IsCollectingUniqueAnswers}" TextWrapping="Wrap" />
+                        <Grid>
+                            <v:StageView IsVisible="{Binding UniqueReview, Converter={x:Static ObjectConverters.IsNull}}" />
+                            <v:UniqueReviewView DataContext="{Binding UniqueReview}" />
+                        </Grid>
                     </DockPanel>
                 </DockPanel>
 
-                <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" IsVisible="{Binding UniqueReview, Converter={x:Static ObjectConverters.IsNull}}">
                     <TextBlock Text="{x:Static p:Resources.Players}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
                     <RadioButton GroupName="playersView" Content="—" ToolTip.Tip="Hidden" IsChecked="{Binding Settings.Model.PlayersView, Converter={x:Static v:Converters.Equality}, ConverterParameter={x:Static core:PlayersViewMode.Hidden}}" />
                     <RadioButton GroupName="playersView" Content="▦" ToolTip.Tip="Visible" IsChecked="{Binding Settings.Model.PlayersView, Converter={x:Static v:Converters.Equality}, ConverterParameter={x:Static core:PlayersViewMode.Visible}}" />
                     <RadioButton GroupName="playersView" Content="↗" ToolTip.Tip="Separate" IsChecked="{Binding Settings.Model.PlayersView, Converter={x:Static v:Converters.Equality}, ConverterParameter={x:Static core:PlayersViewMode.Separate}}" />
                 </StackPanel>
 
-                <v:PlayersTable
-                    Grid.Row="3"
-                    MaxHeight="220"
-                    Margin="0,4"
-                    IsVisible="{Binding Settings.Model.PlayersView, Converter={x:Static v:Converters.Equality}, ConverterParameter={x:Static core:PlayersViewMode.Visible}}" />
+                <Border Grid.Row="3" IsVisible="{Binding UniqueReview, Converter={x:Static ObjectConverters.IsNull}}">
+                    <v:PlayersTable
+                        MaxHeight="220"
+                        Margin="0,4"
+                        IsVisible="{Binding Settings.Model.PlayersView, Converter={x:Static v:Converters.Equality}, ConverterParameter={x:Static core:PlayersViewMode.Visible}}" />
+                </Border>
 
                 <Grid Grid.Row="4" ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" Margin="0,6,0,0">
                     <TextBlock Text="{x:Static p:Resources.Round}" VerticalAlignment="Center" Margin="0,0,10,0" />

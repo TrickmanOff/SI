@@ -30,7 +30,8 @@ public static class ScriptsLibrary
             [QuestionTypes.SecretNoQuestion] = CreateSecretNoQuestionScript(),
             [QuestionTypes.NoRisk] = forYourselfScript, // NoRisk is alias for ForYourself
             [QuestionTypes.ForYourself] = forYourselfScript,
-            [QuestionTypes.ForAll] = CreateForAllScript()
+            [QuestionTypes.ForAll] = CreateForAllScript(),
+            [QuestionTypes.Unique] = CreateForAllScript()
         };
     }
 

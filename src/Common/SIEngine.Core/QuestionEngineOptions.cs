@@ -18,6 +18,11 @@ public sealed class QuestionEngineOptions
     public bool ShowSimpleRightAnswers { get; set; }
 
     /// <summary>
+    /// Round-wide type that overrides individual types and custom scripts.
+    /// </summary>
+    public string? ForcedTypeName { get; set; }
+
+    /// <summary>
     /// Default type name.
     /// </summary>
     public string DefaultTypeName { get; set; } = QuestionTypes.Simple;

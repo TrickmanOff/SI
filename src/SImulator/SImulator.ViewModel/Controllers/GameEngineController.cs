@@ -464,7 +464,7 @@ internal sealed class GameEngineController : IQuestionEnginePlayHandler, ISIEngi
     {
         GameViewModel.OnRound(round.Name, strategyType);
 
-        if (round.Type == RoundTypes.Standart)
+        if (round.Type is RoundTypes.Standart or RoundTypes.Unique)
         {
             if (GameViewModel.RoundTimeMax > 0)
             {

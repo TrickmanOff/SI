@@ -288,4 +288,7 @@
   <data name="WrongAnswer" xml:space="preserve">
     <value>Wrong answer</value>
   </data>
+  <data name="UniqueAnswers" xml:space="preserve">
+    <value>Unique answers</value>
+  </data>
 </root>

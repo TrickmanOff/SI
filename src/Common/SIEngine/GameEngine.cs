@@ -3,6 +3,7 @@ using SIEngine.Models;
 using SIEngine.QuestionSelectionStrategies;
 using SIEngine.Rules;
 using SIPackages;
+using SIPackages.Core;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
@@ -494,6 +495,7 @@ public sealed class GameEngine : EngineBase, INotifyPropertyChanged
 
                 ShowSimpleRightAnswers = options.ShowRight,
                 PlaySpecials = options.PlaySpecials,
+                ForcedTypeName = ActiveRound.Type == RoundTypes.Unique ? QuestionTypes.Unique : null,
 
                 DefaultTypeName = _gameRules.GetRulesForRoundType(ActiveRound.Type).DefaultQuestionType
             });

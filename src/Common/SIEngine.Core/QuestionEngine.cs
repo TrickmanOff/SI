@@ -48,6 +48,13 @@ public sealed class QuestionEngine : IQuestionEngine
         _question = question;
         _options = options;
         _playHandler = playHandler;
+        if (options.ForcedTypeName != null)
+        {
+            QuestionTypeName = options.ForcedTypeName;
+            ScriptsLibrary.Scripts.TryGetValue(QuestionTypeName, out _script);
+            return;
+        }
+
         _script = _question.Script;
 
         if (_script == null)

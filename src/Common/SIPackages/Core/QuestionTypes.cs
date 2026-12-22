@@ -85,4 +85,9 @@ public static class QuestionTypes
     /// Question for all players.
     /// </summary>
     public const string ForAll = "forAll";
+
+    /// <summary>
+    /// All players submit text answers. Only correct, unique answers earn points.
+    /// </summary>
+    public const string Unique = "unique";
 }

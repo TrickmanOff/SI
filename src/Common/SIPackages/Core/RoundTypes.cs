@@ -26,4 +26,9 @@ public static class RoundTypes
     /// </summary>
     /// <remarks>Reserved for <see cref="Final"/> type replacement.</remarks>
     public const string ThemeList = "themeList";
+
+    /// <summary>
+    /// All players submit text answers. Only correct, unique answers earn points.
+    /// </summary>
+    public const string Unique = "unique";
 }

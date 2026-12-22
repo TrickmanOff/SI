@@ -156,4 +156,15 @@
   <data name="MediaRestart" xml:space="preserve">
     <value>Play video/audio again from the start</value>
   </data>
+  <data name="UniqueTitle" xml:space="preserve"><value>Unique answers</value></data>
+  <data name="UniqueCollect" xml:space="preserve"><value>Collecting answers. Press → to close submissions.</value></data>
+  <data name="UniqueHint" xml:space="preserve"><value>Select equivalent answers and merge them. Review each single answer.</value></data>
+  <data name="UniqueMerge" xml:space="preserve"><value>Merge</value></data>
+  <data name="UniqueSplit" xml:space="preserve"><value>Split</value></data>
+  <data name="UniqueRepeat" xml:space="preserve"><value>Repeated · 0</value></data>
+  <data name="UniqueCorrect" xml:space="preserve"><value>Correct</value></data>
+  <data name="UniqueWrong" xml:space="preserve"><value>Wrong</value></data>
+  <data name="UniqueEmpty" xml:space="preserve"><value>No submissions</value></data>
+  <data name="UniqueAward" xml:space="preserve"><value>→ Award points and continue</value></data>
+  <data name="UniqueWinners" xml:space="preserve"><value>Winners</value></data>
 </root>

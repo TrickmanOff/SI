@@ -14,6 +14,41 @@ internal sealed class GameEngineTests
 {
     #region Complete Package Playthrough Tests
 
+    [TestCase("unique", "stakeAll")]
+    [TestCase("standart", "unique")]
+    public void UniqueAnswers_FromXml_ShouldUseTablePriceAndUniqueType(string roundType, string questionType)
+    {
+        var document = SIDocument.Create("Test", "Test", new PackageContainerMock());
+        using var reader = System.Xml.XmlReader.Create(new StringReader($"""
+            <round name="Round" type="{roundType}">
+              <themes><theme name="Theme"><questions>
+                <question price="300" type="{questionType}">
+                  <params><param name="question" type="content"><item>Question</item></param></params>
+                  <right><answer>Answer</answer></right>
+                </question>
+              </questions></theme></themes>
+            </round>
+            """));
+        reader.MoveToContent();
+        var round = new Round();
+        round.ReadXml(reader);
+        document.Package.Rounds.Add(round);
+        var handler = new TrackingGameHandler();
+        var engine = EngineFactory.CreateEngine(WellKnownGameRules.Classic, document,
+            () => new EngineOptions { PlaySpecials = true }, handler, new QuestionEnginePlayHandlerMock());
+
+        for (var i = 0; i < 10 && handler.SelectQuestionCallback == null; i++)
+        {
+            engine.MoveNext();
+        }
+
+        Assert.That(handler.SelectQuestionCallback, Is.Not.Null);
+        handler.SelectQuestionCallback!(0, 0);
+        engine.MoveNext();
+        Assert.That(handler.LastQuestionType, Is.EqualTo(QuestionTypes.Unique));
+        Assert.That(round.Themes.Single().Questions.Single().Price, Is.EqualTo(300));
+    }
+
     [Test]
     public void CompletePackage_ClassicRules_ShouldPlayInFiniteSteps()
     {
@@ -646,6 +681,7 @@ internal class TrackingGameHandler : ISIEnginePlayHandler
     public int RoundsStarted { get; private set; }
     public int RoundsEnded { get; private set; }
     public int QuestionsPlayed { get; private set; }
+    public string? LastQuestionType { get; private set; }
     public int QuestionTypesAnnounced { get; private set; }
     public int QuestionSelectionsNotified { get; private set; }
     public RoundEndReason? LastRoundEndReason { get; private set; }
@@ -742,6 +778,7 @@ internal class TrackingGameHandler : ISIEnginePlayHandler
 
     public void OnQuestionType(string typeName, bool isDefault)
     {
+        LastQuestionType = typeName;
         QuestionTypesAnnounced++;
         CallOrder.Add("OnQuestionType");
     }

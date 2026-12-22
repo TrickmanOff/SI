@@ -564,11 +564,20 @@ public sealed class WebPresentationController : IPresentationController, IWebInt
         Answer = answer
     });
 
-    public void SetQuestionType(string typeName, string aliasName, int activeThemeIndex) => SendMessage(new
+    public void SetQuestionType(string typeName, string aliasName, int activeThemeIndex)
     {
-        Type = "questionType",
-        QuestionType = typeName
-    });
+        // The bundled web table ignores unknown question types.
+        if (typeName == QuestionTypes.Unique)
+        {
+            OnQuestionContent(
+                [new ContentItem { Type = ContentTypes.Text, Placement = ContentPlacements.Screen, Value = aliasName }],
+                _ => null,
+                null);
+            return;
+        }
+
+        SendMessage(new { Type = "questionType", QuestionType = typeName });
+    }
 
     public void SetLanguage(string language) => SendMessageCore(new
     {
